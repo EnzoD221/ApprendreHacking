@@ -1,0 +1,156 @@
+# Room 6 (Phase 3) — Investigation SOC : SIEM (journaux VPN et Windows) puis analyse PCAP.
+# Données générées par « pnpm content:gen » (packages/content-sync/src/gen/soc-nuit-agitee.ts) : SPOILERS.
+slug: soc-nuit-agitee
+title: Nuit agitée au SOC
+summary: Trier une alerte VPN dans le SIEM, écarter un faux positif, reconstituer le parcours de l'attaquant puis prouver l'exfiltration dans une capture réseau.
+domain: blue_team
+mode: ticket
+difficulty: 2
+estimated_min: 55
+brief: brief.md
+scope:
+  in:
+    - Journaux SIEM vpn-auth et windows-security (nuit du 14 au 15/12/2026)
+    - Capture réseau srv-fichiers-02.pcap (lecture seule)
+  rules:
+    - "Investigation en lecture seule : aucune action sur la production."
+    - Chaque conclusion du rapport doit citer la requête SIEM ou le paquet qui la prouve.
+tools:
+  - siem
+  - pcap
+datasets:
+  siem:
+    - siem/vpn-auth.jsonl
+    - siem/windows-security.jsonl
+  pcap:
+    - pcap/srv-fichiers-02.pcap
+tags: [soc, siem, password-spraying, faux-positif, rdp, pcap, dns-tunneling, exfiltration, mitre-attack]
+tasks:
+  - key: ip-pulverisation
+    title: D'où vient l'attaque ?
+    body: tasks/01-ip-pulverisation.md
+    why: tasks/01-ip-pulverisation.why.md
+    solution: tasks/01-ip-pulverisation.solution.md
+    answer_type: text
+    answer_placeholder: adresse IPv4
+    xp: 15
+    hints:
+      - text: "Commence par les échecs : event.outcome:failure | stats count by source.ip"
+        xp_cost: 2
+      - text: "Une pulvérisation essaie peu de mots de passe sur beaucoup de comptes. Compte les comptes distincts : dc(user.name)."
+        xp_cost: 4
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "41c85eacbdb6df0d790ca42e"
+        hash: "85663b6e62ec78f9c74ea6aac0bbaafa7450bbc786468aff76ad2e278eb17bd8"
+      - kind: static
+        normalize: trim
+        salt: "6fb7fb99c630b771a42ac247"
+        hash: "3c2a1f3a13d995a3a190c60e36b9619bf06aa00987b1d02d047f9e769a250f04"
+        decoy: true
+        decoy_feedback: "C'est bien l'IP qui cumule le plus d'échecs, mais toujours sur un seul compte (svc-backup), à intervalle régulier, avec l'agent « backup-agent ». Il s'agit d'un script de sauvegarde dont le mot de passe a expiré. Compare le nombre de comptes distincts par IP."
+    review:
+      concept: Comment distinguer une pulvérisation de mots de passe d'une force brute classique dans un SIEM ?
+      answer: "Force brute : beaucoup d'essais sur un seul compte. Pulvérisation : peu d'essais sur beaucoup de comptes depuis une même source (dc(user.name) élevé), souvent à faible cadence."
+
+  - key: compte-compromis
+    title: Le compte tombé
+    body: tasks/02-compte-compromis.md
+    why: tasks/02-compte-compromis.why.md
+    solution: tasks/02-compte-compromis.solution.md
+    answer_type: text
+    answer_placeholder: identifiant
+    xp: 10
+    hints:
+      - text: Filtre les succès depuis l'IP trouvée à la tâche précédente.
+        xp_cost: 2
+    flags:
+      - kind: static
+        normalize: trim_lower
+        salt: "c9ebc476a7c6d779bbc344f6"
+        hash: "10f4b72afd5e3251e25a850b49128436127ab31ebe9ec4f37c3e2a233934effd"
+
+  - key: serveur-rdp
+    title: Le rebond
+    body: tasks/03-serveur-rdp.md
+    why: tasks/03-serveur-rdp.why.md
+    solution: tasks/03-serveur-rdp.solution.md
+    answer_type: text
+    answer_placeholder: NOM-DU-SERVEUR
+    xp: 15
+    hints:
+      - text: "La connexion VPN réussie attribue une adresse interne (vpn.assigned_ip). Cherche-la dans windows-security."
+        xp_cost: 2
+      - text: "Événement 4624 = ouverture de session ; winlog.logon.type 10 = RemoteInteractive (RDP)."
+        xp_cost: 4
+    flags:
+      - kind: static
+        normalize: trim_lower
+        salt: "c0a5f1c5dafad502472ac3d6"
+        hash: "17a76db0e0e9e3ba430a4d9c9abf8e9e3546814de7a06876cb18cfc1786438c2"
+
+  - key: domaine-tunnel
+    title: Des requêtes DNS bavardes
+    body: tasks/04-domaine-tunnel.md
+    why: tasks/04-domaine-tunnel.why.md
+    solution: tasks/04-domaine-tunnel.solution.md
+    answer_type: text
+    answer_placeholder: domaine.tld
+    xp: 15
+    hints:
+      - text: "Onglet Statistiques de l'analyseur PCAP : la liste des requêtes DNS saute aux yeux. Sinon, filtre : dns.qry.type == TXT"
+        xp_cost: 3
+    flags:
+      - kind: static
+        normalize: trim_lower
+        salt: "a356de05216b7dacf1720cc5"
+        hash: "e9664ae6c4e9bda2fe431855351d803018843bbe855158f379088c9979b1067a"
+      - kind: static
+        normalize: trim_lower
+        salt: "a4af7fd3d71fc5d740a9a88d"
+        hash: "8320d9a92abdbeeaf1e743871ac9def205f56e3a6e584ce444420b31af36c19f"
+    review:
+      concept: Quels indices trahissent un tunnel DNS dans une capture ?
+      answer: "Volume élevé de requêtes vers un même domaine, sous-domaines longs et aléatoires (hex/base32), types TXT/NULL inhabituels, cadence régulière."
+
+  - key: fichier-exfiltre
+    title: Ce qui est parti
+    body: tasks/05-fichier-exfiltre.md
+    why: tasks/05-fichier-exfiltre.why.md
+    solution: tasks/05-fichier-exfiltre.solution.md
+    answer_type: text
+    answer_placeholder: nom_du_fichier.ext
+    xp: 15
+    hints:
+      - text: "Filtre http.request.method == \"POST\", puis « Suivre le flux TCP » sur ce paquet."
+        xp_cost: 3
+    flags:
+      - kind: static
+        normalize: trim_lower
+        salt: "59996fc5be58d318f0696a83"
+        hash: "98cd659574092e2c312b3dd08f3fb2b71006b9d6af7c175e49af1d1de055fe27"
+
+  - key: technique-attack
+    title: Parler le langage ATT&CK
+    body: tasks/06-technique-attack.md
+    why: tasks/06-technique-attack.why.md
+    solution: tasks/06-technique-attack.solution.md
+    answer_type: text
+    answer_placeholder: Txxxx.xxx
+    xp: 10
+    hints:
+      - text: La technique parente est « Brute Force » (T1110) ; cherche la sous-technique adaptée.
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^t1110\\.003$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^t1110(\\.001)?$"
+        decoy: true
+        decoy_feedback: "T1110 est la technique parente et T1110.001 (Password Guessing) vise un seul compte avec beaucoup de mots de passe. Ici, peu de mots de passe sont essayés sur beaucoup de comptes : il existe une sous-technique dédiée."
+    review:
+      concept: Pourquoi utiliser MITRE ATT&CK dans un rapport d'incident ?
+      answer: "Pour parler le même langage (techniques Txxxx), retrouver les détections et mitigations connues, et comparer les incidents entre eux."

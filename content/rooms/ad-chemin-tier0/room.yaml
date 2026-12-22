@@ -1,0 +1,171 @@
+# Room 10 (Phase 4) — Graphe d'attaque Active Directory : lire les chemins et choisir la bonne coupure.
+slug: ad-chemin-tier0
+title: "Le chemin vers le Tier 0"
+summary: "Lire un graphe Active Directory façon BloodHound, écarter les chemins inutilisables et couper la relation qui protège le plus de comptes."
+domain: ad_cloud_pivot
+mode: ticket
+difficulty: 3
+estimated_min: 45
+brief: brief.md
+scope:
+  in:
+    - "Collecte du domaine novalis.lab du 10 décembre 2026"
+  out:
+    - "SRV-PAIE-01 (serveur de paie)"
+  rules:
+    - "Analyse du graphe uniquement : aucune action sur l'annuaire."
+    - "Un chemin qui traverse un actif hors périmètre n'est pas retenu."
+tools:
+  - ad_graph
+datasets:
+  graph:
+    - graph/novalis.json
+tags: [active-directory, bloodhound, tier0, acl, kerberoasting, remediation]
+tasks:
+  - key: longueur
+    title: "Le chemin utilisable"
+    body: tasks/01-longueur.md
+    why: tasks/01-longueur.why.md
+    solution: tasks/01-longueur.solution.md
+    answer_type: number
+    answer_placeholder: "nombre de relations"
+    xp: 20
+    hints:
+      - text: "Coche « Éviter le hors-périmètre » avant de lire la longueur du chemin."
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^7$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^4$"
+        decoy: true
+        decoy_feedback: "Quatre relations, mais ce chemin traverse SRV-PAIE-01, exclu de la mission. Coche « Éviter le hors-périmètre »."
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^3$"
+        decoy: true
+        decoy_feedback: "PC-RH-03 garde une trace du compte a.vidal, mais ce compte est désactivé : le chemin ne mène nulle part."
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^8$"
+        decoy: true
+        decoy_feedback: "Tu as compté les nœuds. Un chemin de 8 nœuds compte 7 relations."
+
+  - key: session-tier0
+    title: "La session de trop"
+    body: tasks/02-session-tier0.md
+    why: tasks/02-session-tier0.why.md
+    solution: tasks/02-session-tier0.solution.md
+    answer_type: text
+    answer_placeholder: "NOM-DU-SERVEUR"
+    xp: 15
+    hints:
+      - text: "Clique sur le nœud adm.durand et regarde les relations entrantes."
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^srv-deploy-01(\\.novalis\\.lab)?$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^srv-paie-01(\\.novalis\\.lab)?$"
+        decoy: true
+        decoy_feedback: "SRV-PAIE-01 a bien une session, mais il est hors périmètre."
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^pc-rh-03(\\.novalis\\.lab)?$"
+        decoy: true
+        decoy_feedback: "La session de PC-RH-03 appartient à a.vidal, un compte désactivé."
+
+  - key: droit-delegue
+    title: "La délégation oubliée"
+    body: tasks/03-droit-delegue.md
+    why: tasks/03-droit-delegue.why.md
+    solution: tasks/03-droit-delegue.solution.md
+    answer_type: text
+    answer_placeholder: "TypeDeRelation"
+    xp: 15
+    hints:
+      - text: "Clique sur la flèche entre les deux groupes."
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^add ?members?$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^member ?of$"
+        decoy: true
+        decoy_feedback: "MemberOf décrirait une appartenance. Ici, le groupe N1 n'est pas membre du groupe N2 : il peut le modifier."
+
+  - key: compte-spn
+    title: "Le compte de service à traiter en premier"
+    body: tasks/04-compte-spn.md
+    why: tasks/04-compte-spn.why.md
+    solution: tasks/04-compte-spn.solution.md
+    answer_type: text
+    answer_placeholder: "compte"
+    xp: 20
+    hints:
+      - text: "Sélectionne chaque compte marqué SPN et choisis « Partir d'ici »."
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^svc-sauvegarde$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^svc-sql$"
+        decoy: true
+        decoy_feedback: "svc-sql administre SRV-SQL-01, mais rien ne part de ce serveur : c'est une impasse. À corriger aussi, mais pas en premier."
+    review:
+      concept: "Comment prioriser des comptes exposés au Kerberoasting ?"
+      answer: "D'après le chemin qu'ils ouvrent vers le Tier 0, pas d'après leur nombre. On corrige avec un gMSA, AES et le retrait des droits excessifs."
+
+  - key: coupure-unique
+    title: "Couper au bon endroit"
+    body: tasks/05-coupure-unique.md
+    why: tasks/05-coupure-unique.why.md
+    solution: tasks/05-coupure-unique.solution.md
+    answer_type: text
+    answer_placeholder: "e-XX"
+    xp: 30
+    hints:
+      - text: "Décoche « Éviter le hors-périmètre » : la coupure doit aussi supprimer ce chemin-là."
+        xp_cost: 5
+      - text: "Deux relations sont des points de passage obligés. Compare le nombre de comptes encore exposés après chaque suppression."
+        xp_cost: 6
+    flags:
+      - kind: dynamic
+        validator: ad/coupure-unique
+    review:
+      concept: "Qu'est-ce qu'un choke point dans un graphe d'attaque ?"
+      answer: "Une relation que tous les chemins vers la cible empruntent. La supprimer les coupe tous d'un coup : c'est souvent la première à corriger."
+
+  - key: detection
+    title: "Surveiller en attendant"
+    body: tasks/06-detection.md
+    why: tasks/06-detection.why.md
+    solution: tasks/06-detection.solution.md
+    answer_type: number
+    answer_placeholder: "ID"
+    xp: 10
+    hints:
+      - text: "Le panneau de détail de la relation AddMember donne les événements à surveiller."
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^4728$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^4732$"
+        decoy: true
+        decoy_feedback: "4732 concerne les groupes locaux. G_HELPDESK_N2 est un groupe global."
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^4756$"
+        decoy: true
+        decoy_feedback: "4756 concerne les groupes universels. G_HELPDESK_N2 est un groupe global."

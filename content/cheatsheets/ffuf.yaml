@@ -1,0 +1,22 @@
+id: ffuf
+title: "ffuf, découverte de contenu web"
+tool: ffuf
+category: web
+summary: >-
+  Énumère des chemins à partir d'une liste de mots, en filtrant les réponses
+  inintéressantes. Outil bruyant : il se voit dans tous les journaux.
+caution: >-
+  Le fuzzing génère des milliers de requêtes : uniquement sur une cible explicitement autorisée,
+  avec un débit limité (-rate) et hors heures de production si le client l'exige.
+docs: https://github.com/ffuf/ffuf
+entries:
+  - cmd: "ffuf -u http://<HÔTE>:<PORT>/FUZZ -w <LISTE>"
+    desc: "Remplace FUZZ par chaque mot de la liste."
+  - cmd: "ffuf -u http://<HÔTE>:<PORT>/FUZZ -w <LISTE> -mc 200,301,302,403"
+    desc: "Ne garde que certains codes HTTP."
+  - cmd: "ffuf -u http://<HÔTE>:<PORT>/FUZZ -w <LISTE> -fs <TAILLE>"
+    desc: "Filtre les réponses d'une taille donnée (pages « introuvable » personnalisées)."
+    level: avance
+  - cmd: "ffuf -u http://<HÔTE>:<PORT>/FUZZ -w <LISTE> -rate 20"
+    desc: "Limite à 20 requêtes/seconde (respect de la cible)."
+    level: avance

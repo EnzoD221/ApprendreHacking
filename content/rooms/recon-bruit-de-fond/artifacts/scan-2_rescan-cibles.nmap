@@ -1,0 +1,18 @@
+# Nmap 7.95 scan initiated Thu Dec 17 21:58:03 2026 as: nmap -sS -sV -T3 -p 80,515,631,9100,2222,8443 -oN scan-2_rescan-cibles.nmap 10.10.20.7 10.10.20.9
+Nmap scan report for 10.10.20.7
+Host is up (0.0019s latency).
+PORT     STATE    SERVICE VERSION
+80/tcp   open     http    HP HTTP Server; HP LaserJet M507 (printer)
+515/tcp  open     printer
+631/tcp  open     ipp     CUPS 2.4
+9100/tcp filtered jetdirect
+MAC Address: 52:54:00:0A:14:07 (QEMU virtual NIC)
+
+Nmap scan report for 10.10.20.9
+Host is up (0.00049s latency).
+PORT     STATE  SERVICE  VERSION
+2222/tcp open   ssh      OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)
+8443/tcp open   ssl/http nginx 1.24.0 (Ubuntu)
+MAC Address: 52:54:00:0A:14:09 (QEMU virtual NIC)
+
+# Nmap done at Thu Dec 17 21:58:41 2026 -- 2 IP addresses (2 hosts up) scanned in 38.12 seconds

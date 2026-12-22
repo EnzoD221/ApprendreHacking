@@ -1,0 +1,39 @@
+# ⚠ SPOILERS — Données du simulateur ShopLite (room web-api-shoplite). Toutes les données sont fictives.
+host: shop.lab
+products:
+  - { id: 1, name: "Casque audio Nova", price: 49.90 }
+  - { id: 2, name: "Clavier mécanique K-70", price: 89.00 }
+  - { id: 3, name: "Webcam HD Lumen", price: 39.50 }
+  - { id: 4, name: "Station d'accueil USB-C Dock8", price: 129.00 }
+# Seul le compte de démonstration est utilisable pour se connecter.
+demo_user:
+  id: 7
+  name: Camille Martin
+  email: camille.martin@exemple.lab
+  password: "Demo2026!"
+# Clients fictifs utilisés pour générer les autres commandes.
+customers:
+  - { id: 3, name: Mathilde Garnier, email: m.garnier@exemple.lab, city: Nantes }
+  - { id: 11, name: Hugo Lambert, email: hugo.lambert@exemple.lab, city: Lille }
+  - { id: 14, name: Inès Robert, email: ines.robert@exemple.lab, city: Lyon }
+  - { id: 19, name: Thomas Petit, email: t.petit@exemple.lab, city: Rennes }
+  - { id: 23, name: Léa Moreau, email: lea.moreau@exemple.lab, city: Bordeaux }
+  - { id: 31, name: Karim Haddad, email: k.haddad@exemple.lab, city: Marseille }
+  - { id: 42, name: Sofia Rossi, email: sofia.rossi@exemple.lab, city: Nice }
+  - { id: 57, name: Nathan Girard, email: n.girard@exemple.lab, city: Dijon }
+  - { id: 64, name: Chloé Fontaine, email: c.fontaine@exemple.lab, city: Grenoble }
+  - { id: 71, name: Malik Benali, email: m.benali@exemple.lab, city: Toulouse }
+orders:
+  first_id: 1000
+  last_id: 1099
+  # Commande du compte de démonstration.
+  demo_order: 1042
+  # Commande « voisine », appartenant à une autre cliente (preuve d'IDOR).
+  neighbour_order: { id: 1041, customer_id: 3 }
+  # Commande bloquée par l'équipe anti-fraude : seule à porter une note interne.
+  fraud_order:
+    id: 1077
+    customer_id: 31
+    internal_note: "Ne pas expédier : carte signalée par la banque. Réf. audit MJH{1ntrud3r_tr13_p4r_l0ngu3ur}"
+# Preuve renvoyée quand le prix envoyé par le navigateur est accepté sans contrôle.
+price_tampering_proof: "MJH{n3_j4m41s_f41r3_c0nf14nc3_4u_pr1x_cl13nt}"

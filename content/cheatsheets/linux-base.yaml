@@ -1,0 +1,35 @@
+id: linux-base
+title: "Se repérer dans un shell Linux"
+tool: ls
+aliases: [cd, pwd, whoami, id, find, cat, less, file, head, tail, uname, hostname]
+category: systeme
+summary: >-
+  Les réflexes des premières minutes sur une machine : qui suis-je, où suis-je,
+  qu'y a-t-il autour (y compris les fichiers cachés).
+caution: >-
+  Sur une machine d'audit, travaille dans ton dossier personnel et note ce que tu modifies :
+  un rapport doit pouvoir expliquer chaque trace laissée.
+docs: https://www.gnu.org/software/coreutils/manual/coreutils.html
+entries:
+  - cmd: "whoami && id"
+    desc: "Utilisateur courant, UID et groupes (savoir avec quels droits on travaille)."
+  - cmd: "pwd"
+    desc: "Dossier courant."
+  - cmd: "ls -la"
+    desc: "Liste détaillée, fichiers cachés (commençant par « . ») compris."
+  - cmd: "cd ~ ; cd - ; cd .."
+    desc: "Dossier personnel, dossier précédent, dossier parent."
+  - cmd: "file <FICHIER>"
+    desc: "Devine le type réel d'un fichier (l'extension peut mentir)."
+  - cmd: "head -n 20 <FICHIER> ; tail -n 20 <FICHIER>"
+    desc: "Début / fin d'un fichier (logs volumineux)."
+  - cmd: "less <FICHIER>"
+    desc: "Lecture paginée (« / » pour chercher, « q » pour quitter)."
+  - cmd: "find <DOSSIER> -name '*.conf' 2>/dev/null"
+    desc: "Recherche par nom ; « 2>/dev/null » masque les erreurs de permission."
+    level: avance
+  - cmd: "find <DOSSIER> -type f -newer <REFERENCE>"
+    desc: "Fichiers modifiés après un fichier de référence (utile en analyse d'incident)."
+    level: avance
+  - cmd: "uname -a ; cat /etc/os-release"
+    desc: "Noyau et distribution (contexte de l'audit)."

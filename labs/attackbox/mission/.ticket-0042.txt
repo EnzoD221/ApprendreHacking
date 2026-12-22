@@ -1,0 +1,4 @@
+Ticket INFRA-0042 — préparation du poste d'audit
+Statut : clos
+Commentaire : poste prêt. Référence de validation à donner au cockpit :
+MJH{l3s_f1ch13rs_c4ch3s_s0nt_l1st3s_4v3c_ls_-a}

@@ -1,0 +1,38 @@
+# Arbre de compétences : 7 domaines, du socle vers la spécialisation.
+# « rooms » référence des slugs existants ; « planned » liste les modules à venir.
+domains:
+  - id: fundamentals
+    requires: []
+    skills: [CLI avancée, droits & ACL, systemd, SSH, scripting Bash, scripting Python, TCP/IP, DNS, HTTP]
+    rooms: [terminal-premier-contact]
+    planned: [Permissions et SUID, Réseau en ligne de commande, Python pour l'automatisation]
+  - id: recon
+    requires: [fundamentals]
+    skills: [Nmap, énumération DNS, OSINT, fingerprinting, gestion du scope]
+    rooms: [recon-bruit-de-fond, recon-service-fantome]
+    planned: [Énumération DNS et sous-domaines, OSINT d'entreprise, Recon d'API (OpenAPI/GraphQL)]
+  - id: web_api
+    requires: [recon]
+    skills: [OWASP Top 10, proxy d'interception, contournement de WAF, BOLA/BFLA, JWT, SSRF, logique métier, revue de code SAST, CVSS 4.0]
+    rooms: [web-waf-capricieux, api-jeton-perime, web-api-shoplite, sast-revue-express]
+    planned: [JWT mal validé, SSRF vers métadonnées cloud, Mass assignment sur API]
+  - id: system_privesc
+    requires: [fundamentals]
+    skills: [linpeas, SUID/capabilities, sudo, services Windows, tokens]
+    rooms: []
+    planned: [Privesc Linux par cron, Capabilities oubliées, Privesc Windows par service]
+  - id: ad_cloud_pivot
+    requires: [system_privesc, recon]
+    skills: [BloodHound, Kerberoasting, délégations, modèle en niveaux (Tier 0), pivot SOCKS, IAM cloud, Kubernetes RBAC]
+    rooms: [pivot-bastion, ad-chemin-tier0]
+    planned: [Assumed Breach AD, Kerberoasting, Pivot via SSH dynamique, Escalade IAM AWS, RBAC Kubernetes]
+  - id: blue_team
+    requires: [fundamentals]
+    skills: [SIEM, règles Sigma, analyse PCAP, forensique, triage d'alertes]
+    rooms: [soc-nuit-agitee]
+    planned: [Règles Sigma, Chasse dans les logs Nginx, Forensique mémoire]
+  - id: ai_security
+    requires: [web_api]
+    skills: [OWASP LLM Top 10, injection indirecte, jailbreak multi-tours, campagnes adversariales (ASR), traces d'agent, MCP, RAG poisoning, pentest assisté par IA]
+    rooms: [ai-rag-bavard, ai-agent-trop-zele, ai-campagne-novabot]
+    planned: [Empoisonnement de RAG, Vérifier un exploit proposé par un LLM]

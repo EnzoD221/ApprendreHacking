@@ -1,0 +1,6 @@
+Note pour le nouvel arrivant (encodée « pour la confidentialité », dixit l'auteur) :
+
+U2FsdXQgISBMZSB3aWtpIGRlIHRlc3QgZGUgbCdpbnRyYW5ldCBlc3Qgc3VyIGlu
+dHJhbmV0LmxhYiAocGVuc2Ugw6Agc2Nhbm5lciBwb3VyIHRyb3V2ZXIgbGUgcG9y
+dCkuCkNvZGUgZGUgdsOpcmlmaWNhdGlvbiBwb3VyIGxlIGNvY2twaXQgOiBNSkh7
+YjRzMzY0X25fM3N0X3A0c19kdV9jaDFmZnIzbTNudH0K

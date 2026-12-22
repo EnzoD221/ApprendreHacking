@@ -1,0 +1,11 @@
+BASTION NORDLYS (données fictives)
+
+Ce serveur a deux interfaces : une côté audit, une côté réseau interne.
+Il sert de passage vers le coffre documentaire, coffre.interne.lab, port 8200.
+
+Règles :
+ - ne copie aucun document sur le bastion ;
+ - consulte le coffre depuis ton poste, à travers SSH ;
+ - le reste du réseau interne n'est pas dans le périmètre de l'audit.
+
+Configuration du service SSH : /etc/mjh-sshd/sshd_config

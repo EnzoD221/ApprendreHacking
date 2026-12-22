@@ -1,0 +1,142 @@
+# MonJeuHack — lancement local : docker compose up --build  →  http://127.0.0.1:3000
+#
+# Règles de sécurité :
+#  - seul le front est publié, et UNIQUEMENT sur 127.0.0.1 (jamais 0.0.0.0) ;
+#  - l'API n'a aucun port publié : elle n'est joignable que par le front, sur le réseau app_net ;
+#  - lab_net est « internal » : l'AttackBox et les cibles n'ont ni Internet ni port publié sur l'hôte.
+#
+# Lab du terminal (Phase 2), dans le profil « lab » pour ne pas construire Kali à chaque « docker compose up » :
+#   pnpm lab:up      (= docker compose --profile lab up -d --build attackbox lab-intranet)
+#   pnpm lab:down / pnpm lab:reset / pnpm lab:status
+# Labs pilotés depuis le cockpit (Phase 5) : pnpm lab:build construit leurs images.
+name: monjeuhack
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: api
+    environment:
+      MJH_TZ: ${MJH_TZ:-Europe/Paris}
+    volumes:
+      - mjh_data:/data
+    networks: [app_net]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4000/health',{headers:{host:'127.0.0.1:4000'}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: web
+      args:
+        MJH_API_URL: http://api:4000
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [app_net]
+    read_only: true
+    tmpfs: [/tmp, /app/apps/web/.next/cache]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  # ---- Lab Phase 2 ------------------------------------------------------------------------------
+  # AttackBox : poste d'audit Kali, utilisateur non-root. Le cockpit (API lancée par « pnpm dev » sur l'hôte)
+  # y ouvre des shells via « docker exec » ; aucun port n'est publié, aucun socket Docker n'y est monté.
+  attackbox:
+    profiles: [lab]
+    build:
+      context: labs/attackbox
+      args:
+        BASE_IMAGE: ${MJH_ATTACKBOX_BASE:-kalilinux/kali-rolling}
+    image: monjeuhack/attackbox:phase2
+    container_name: mjh-attackbox
+    hostname: attackbox
+    labels:
+      monjeuhack.managed: 'true'
+      monjeuhack.role: attackbox
+    init: true
+    networks:
+      lab_net:
+        ipv4_address: 172.30.66.10
+    # Pas de capacités : nmap fonctionne en scan « connect » (-sT), comme un utilisateur standard.
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    sysctls:
+      net.ipv4.ping_group_range: '0 2147483647'
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 256
+    restart: unless-stopped
+
+  # Cible « intranet.lab » de la room « Premier contact » : HTTP statique, utilisateur nobody, lecture seule.
+  lab-intranet:
+    profiles: [lab]
+    build:
+      context: labs/targets/intranet
+    image: monjeuhack/lab-intranet:phase2
+    container_name: mjh-lab-intranet
+    hostname: intranet
+    labels:
+      monjeuhack.managed: 'true'
+      monjeuhack.role: target
+    networks:
+      lab_net:
+        ipv4_address: 172.30.66.20
+        aliases: [intranet.lab]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+    restart: unless-stopped
+
+  # ---- Images des labs Phase 5 ------------------------------------------------------------------
+  # Compose ne sert ici qu'à CONSTRUIRE les images (pnpm lab:build). Les conteneurs sont créés par l'API,
+  # avec ses propres limites. « network_mode: none » : lancés par erreur avec Compose, ils restent isolés.
+  lab-statut: &lab_image
+    profiles: [images]
+    build: { context: labs, dockerfile: targets/statut/Dockerfile }
+    image: monjeuhack/lab-statut:phase5
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  lab-jetons:
+    <<: *lab_image
+    build: { context: labs, dockerfile: targets/jetons/Dockerfile }
+    image: monjeuhack/lab-jetons:phase5
+  lab-coffre:
+    <<: *lab_image
+    build: { context: labs, dockerfile: targets/coffre/Dockerfile }
+    image: monjeuhack/lab-coffre:phase5
+  lab-bastion:
+    <<: *lab_image
+    build: { context: labs, dockerfile: targets/bastion/Dockerfile }
+    image: monjeuhack/lab-bastion:phase5
+
+networks:
+  app_net: {}
+  # Réseau des labs : sans accès Internet ni à l'hôte. Plan d'adressage fixe (scope des rooms).
+  lab_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.66.0/24
+          gateway: 172.30.66.1
+
+volumes:
+  mjh_data: {}

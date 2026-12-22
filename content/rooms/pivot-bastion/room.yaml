@@ -1,0 +1,217 @@
+# Phase 5 : pivot. Prérequis : « pnpm lab:up » et « pnpm lab:build ».
+slug: pivot-bastion
+title: Derrière le bastion
+summary: Atteindre un service interne par le seul chemin autorisé, un bastion SSH, puis comprendre le réglage qui empêche d'aller plus loin.
+domain: ad_cloud_pivot
+mode: ticket
+difficulty: 3
+estimated_min: 45
+brief: brief.md
+scope:
+  in:
+    - 172.30.66.50 (bastion.lab, SSH sur le port 2222)
+    - coffre.interne.lab (port 8200, à travers le bastion uniquement)
+  out:
+    - 172.30.66.1 (passerelle de lab_net = hôte Docker)
+    - 172.30.67.1 (passerelle du réseau interne)
+    - 172.30.67.50 (serveur de paie)
+  rules:
+    - Compte fourni uniquement, aucun essai d'autre mot de passe.
+    - Ne copie aucun document sur le bastion.
+tools: [lab, terminal, cheatsheet]
+cheatsheets: [ssh, reseau, curl]
+tags: [ssh, pivot, bastion, segmentation, tunnel, docker]
+lab:
+  services:
+    - name: bastion
+      title: Bastion SSH
+      image: lab-bastion
+      hostname: bastion.lab
+      ip: 172.30.66.50
+      internal_ip: 172.30.67.10
+    - name: coffre
+      title: Coffre documentaire
+      image: lab-coffre
+      hostname: coffre.interne.lab
+      internal_ip: 172.30.67.40
+  scenarios:
+    - id: reseau-interne
+      kind: pivot_required
+      service: coffre
+      required: true
+      title: Cible sur un réseau séparé
+      description: Le coffre n'a aucune adresse sur le réseau de l'AttackBox.
+      lesson: >-
+        Cette adresse n'est **pas joignable depuis l'AttackBox** : le réseau est segmenté.
+        Passe par le bastion, seul équipement présent des deux côtés.
+    - id: coffre-instable
+      kind: unstable_service
+      service: coffre
+      port: 8200
+      title: Coffre instable
+      description: Le coffre se coupe 15 secondes toutes les 25 secondes. À activer pour corser la mission.
+      lesson: >-
+        Le tunnel fonctionne, c'est le service au bout qui est tombé. Teste chaque maillon séparément
+        avant de reconstruire le tunnel.
+tasks:
+  - key: deux-interfaces
+    title: Un pied de chaque côté
+    body: tasks/01-deux-interfaces.md
+    why: tasks/01-deux-interfaces.why.md
+    solution: tasks/01-deux-interfaces.solution.md
+    answer_type: text
+    answer_placeholder: "adresse IPv4"
+    xp: 15
+    hints:
+      - text: >-
+          Connecte-toi au bastion avec le compte fourni, sans oublier le port.
+        xp_cost: 2
+      - text: >-
+          ip -br addr liste une interface par ligne. L'une porte l'adresse que tu connais déjà.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^172\.30\.67\.10(/24)?$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^172\.30\.66\.50(/24)?$'
+        decoy: true
+        decoy_feedback: >-
+          C'est l'adresse côté audit, celle par laquelle tu es entré. La question porte sur l'autre interface.
+    review:
+      concept: >-
+        À quoi reconnaît-on une machine qui peut servir de pivot ?
+      answer: >-
+        Elle a une adresse dans deux réseaux (ou une route vers un second réseau) : ip addr et ip route le montrent.
+
+  - key: adresse-coffre
+    title: Trouver sans scanner
+    body: tasks/02-adresse-coffre.md
+    why: tasks/02-adresse-coffre.why.md
+    solution: tasks/02-adresse-coffre.solution.md
+    answer_type: text
+    answer_placeholder: "adresse IPv4"
+    xp: 15
+    hints:
+      - text: >-
+          Tu connais déjà le nom de la cible : demande au système de le traduire.
+        xp_cost: 2
+      - text: >-
+          getent hosts <NOM>, à lancer depuis le bastion.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^172\.30\.67\.40$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^172\.30\.67\.(1|50)$'
+        decoy: true
+        decoy_feedback: >-
+          Cette adresse est hors périmètre. Relis le scope : la cible se trouve par son nom, sans scanner le réseau.
+    review:
+      concept: >-
+        Pourquoi préférer une résolution DNS à un scan de plage ?
+      answer: >-
+        Elle donne l'adresse de la cible autorisée sans toucher aux machines hors périmètre, et sans bruit.
+
+  - key: option-tunnel
+    title: La bonne redirection
+    body: tasks/03-option-tunnel.md
+    why: tasks/03-option-tunnel.why.md
+    solution: tasks/03-option-tunnel.solution.md
+    answer_type: text
+    answer_placeholder: "option de ssh"
+    xp: 15
+    hints:
+      - text: >-
+          Tu veux ouvrir un port sur TON poste, qui débouche sur le coffre.
+        xp_cost: 2
+      - text: >-
+          man ssh : cherche « local port » et compare les options en majuscule.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^(ssh )?-l$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^(ssh )?-r$'
+        decoy: true
+        decoy_feedback: >-
+          -R fait l'inverse : elle ouvre un port sur le serveur distant, qui débouche chez toi. Le bastion la refuse d'ailleurs.
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^(ssh )?-d$'
+        decoy: true
+        decoy_feedback: >-
+          -D ouvre un proxy SOCKS, utile pour plusieurs destinations. Pour un seul port vers un seul service, il existe plus simple et plus restreint.
+    review:
+      concept: >-
+        Que font les options -L, -R et -D de ssh ?
+      answer: >-
+        -L : port local vers une destination distante. -R : port distant vers chez soi. -D : proxy SOCKS local, destination libre.
+
+  - key: inventaire
+    title: Lire l'inventaire
+    body: tasks/04-inventaire.md
+    why: tasks/04-inventaire.why.md
+    solution: tasks/04-inventaire.solution.md
+    answer_type: flag
+    answer_placeholder: "MJH{...}"
+    xp: 25
+    hints:
+      - text: >-
+          Choisis un port local libre, supérieur à 1024. Ajoute -f et -N pour garder la main dans le même terminal.
+        xp_cost: 4
+      - text: >-
+          Une fois le tunnel ouvert, interroge http://127.0.0.1:<PORT_LOCAL>/ : la page d'accueil indique la suite.
+        xp_cost: 5
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "31cd95d9e4e3e00ff45fc3d7"
+        hash: "a7fd6f66e94d3ca3ba3b16b0b829740f4be14cea0b9cfaf6497ef3bb82b8e971"
+    review:
+      concept: >-
+        Quelle adresse le service interne voit-il à travers un tunnel SSH ?
+      answer: >-
+        Celle du bastion. Sans les journaux du bastion, on ne peut pas remonter jusqu'au vrai poste.
+
+  - key: durcissement
+    title: Limiter le rebond
+    body: tasks/05-durcissement.md
+    why: tasks/05-durcissement.why.md
+    solution: tasks/05-durcissement.solution.md
+    answer_type: text
+    answer_placeholder: "directive sshd"
+    xp: 20
+    hints:
+      - text: >-
+          La configuration du service SSH est lisible sur le bastion. Le fichier LISEZMOI indique où elle se trouve.
+        xp_cost: 3
+      - text: >-
+          Cherche la ligne qui cite le coffre et son port.
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^permitopen\b'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^allowtcpforwarding\b'
+        decoy: true
+        decoy_feedback: >-
+          Cette directive autorise ou interdit la redirection en bloc. Celle que l'on cherche choisit les destinations.
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^(allowusers|gatewayports|permittunnel)\b'
+        decoy: true
+        decoy_feedback: >-
+          Cette directive est utile au durcissement, mais elle ne limite pas les destinations de la redirection.
+    review:
+      concept: >-
+        Comment empêcher un bastion SSH de servir de pivot vers tout le réseau ?
+      answer: >-
+        PermitOpen limite les destinations, AllowTcpForwarding local interdit -R, et un filtrage réseau en sortie du bastion double la protection.

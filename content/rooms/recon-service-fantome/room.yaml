@@ -1,0 +1,187 @@
+# Phase 5 : service instable. Prérequis : « pnpm lab:up » et « pnpm lab:build ».
+slug: recon-service-fantome
+title: Le service fantôme
+summary: Un service apparaît et disparaît d'un scan à l'autre. Mesurer la panne, écarter la fausse piste et trouver la cause dans le journal.
+domain: recon
+mode: ticket
+difficulty: 2
+estimated_min: 30
+brief: brief.md
+scope:
+  in:
+    - 172.30.66.30 (statut.lab, page de statut)
+  out:
+    - 172.30.66.1 (passerelle de lab_net = hôte Docker)
+  rules:
+    - Au plus une requête par seconde, le service est déjà fragile.
+tools: [lab, terminal, cheatsheet]
+cheatsheets: [nmap, curl, reseau]
+tags: [nmap, curl, disponibilité, sonde de vivacité, docker]
+lab:
+  services:
+    - name: statut
+      title: Page de statut
+      image: lab-statut
+      hostname: statut.lab
+      ip: 172.30.66.30
+  scenarios:
+    - id: redemarrages
+      kind: unstable_service
+      service: statut
+      port: 8088
+      required: true
+      title: Service qui redémarre en boucle
+      description: Le port se ferme réellement, puis se rouvre, sans action de ta part.
+      lesson: >-
+        Le port était fermé **à cet instant**. Un échec isolé ne prouve pas que le service n'existe pas :
+        répète la mesure, note l'heure, puis compare.
+tasks:
+  - key: port-intermittent
+    title: Le port qui va et vient
+    body: tasks/01-port-intermittent.md
+    why: tasks/01-port-intermittent.why.md
+    solution: tasks/01-port-intermittent.solution.md
+    answer_type: number
+    answer_placeholder: "numéro de port"
+    xp: 15
+    hints:
+      - text: >-
+          Compare plusieurs scans du même hôte, espacés d'une dizaine de secondes.
+        xp_cost: 2
+      - text: >-
+          Limite-toi à la plage 8000-8100 pour que chaque scan soit court, et relance-le jusqu'à voir une différence.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^8088(/tcp)?$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^8081(/tcp)?$'
+        decoy: true
+        decoy_feedback: >-
+          Ce port répond à chaque scan : ce n'est pas lui l'intermittent. Il sert une vieille page de maintenance oubliée, qui annonce à tort l'arrêt du service.
+    review:
+      concept: >-
+        Pourquoi un seul scan ne suffit-il pas à dresser un inventaire ?
+      answer: >-
+        Il décrit un instant. Un service instable, un filtrage ou une limitation de débit peut masquer un port : on répète et on horodate.
+
+  - key: code-refus
+    title: Refusé ou filtré ?
+    body: tasks/02-code-refus.md
+    why: tasks/02-code-refus.why.md
+    solution: tasks/02-code-refus.solution.md
+    answer_type: number
+    answer_placeholder: "code de retour"
+    xp: 15
+    hints:
+      - text: >-
+          Après une commande, le shell garde son code de retour dans une variable spéciale.
+        xp_cost: 2
+      - text: >-
+          Lance curl pendant une coupure, puis affiche $? juste après.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^7$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^28$'
+        decoy: true
+        decoy_feedback: >-
+          28 correspond à un délai dépassé : c'est ce que tu verrais si un pare-feu ignorait tes paquets. Ici la machine répond tout de suite que le port est fermé.
+    review:
+      concept: >-
+        Que distinguent les codes 7 et 28 de curl ?
+      answer: >-
+        7 : connexion refusée ou impossible, réponse immédiate. 28 : délai dépassé, souvent un filtrage silencieux ou une machine saturée.
+
+  - key: duree-coupure
+    title: Mesurer la coupure
+    body: tasks/03-duree-coupure.md
+    why: tasks/03-duree-coupure.why.md
+    solution: tasks/03-duree-coupure.solution.md
+    answer_type: number
+    answer_placeholder: "secondes"
+    xp: 20
+    hints:
+      - text: >-
+          Une boucle qui interroge le service chaque seconde et affiche l'heure suffit.
+        xp_cost: 3
+      - text: >-
+          Compte les lignes en échec consécutives entre deux succès : une ligne par seconde.
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^1[3-7]( ?s)?$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^(2[3-9]|4[0-2])( ?s)?$'
+        decoy: true
+        decoy_feedback: >-
+          C'est plutôt la durée de fonctionnement, ou le cycle complet. La question porte sur la durée pendant laquelle le service est absent.
+    review:
+      concept: >-
+        Que faut-il mesurer pour décrire une panne intermittente ?
+      answer: >-
+        La durée d'absence, la durée de présence et la régularité. Un cycle régulier oriente vers un automatisme.
+
+  - key: cause
+    title: Qui arrête le service ?
+    body: tasks/04-cause.md
+    why: tasks/04-cause.why.md
+    solution: tasks/04-cause.solution.md
+    answer_type: text
+    answer_placeholder: "nom du mécanisme"
+    xp: 20
+    hints:
+      - text: >-
+          La page d'accueil du service liste ses autres pages. L'une d'elles est un journal.
+        xp_cost: 3
+      - text: >-
+          Cherche la ligne ERROR, puis ce qui la précède : quel contrôle a échoué trois fois ?
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '(sonde.*(vivacit|liveness))|(liveness)|(vivacit)'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '(memoire|mémoire|oom|out of memory)'
+        decoy: true
+        decoy_feedback: >-
+          Le journal écarte cette piste : 41 Mio utilisés sur 128, aucun arrêt pour manque de mémoire. C'est l'explication réflexe, mais elle est fausse ici.
+    review:
+      concept: >-
+        Comment une sonde de vivacité peut-elle provoquer une panne ?
+      answer: >-
+        Avec un délai trop court, une lenteur passagère est prise pour un blocage : le superviseur redémarre un service qui fonctionnait.
+
+  - key: constat
+    title: Récupérer la fiche
+    body: tasks/05-constat.md
+    why: tasks/05-constat.why.md
+    solution: tasks/05-constat.solution.md
+    answer_type: flag
+    answer_placeholder: "MJH{...}"
+    xp: 15
+    hints:
+      - text: >-
+          Une autre page du service contient la fiche d'incident.
+        xp_cost: 2
+      - text: >-
+          curl sait réessayer seul : cherche l'option --retry-connrefused.
+        xp_cost: 3
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "311de2a54e624a8c55326ded"
+        hash: "fd93c7697391102bd7bcc4ea1f11b9d21197f034aad3aca3835366c696490769"
+    review:
+      concept: >-
+        Quelles options de curl rendent une collecte fiable face à un service instable ?
+      answer: >-
+        --retry N, --retry-delay S et --retry-connrefused, avec un délai maximal (-m) pour ne pas rester bloqué.

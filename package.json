@@ -1,0 +1,46 @@
+{
+  "name": "monjeuhack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plateforme locale d'apprentissage du hacking éthique (cockpit split-pane, rooms, labs).",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "bootstrap": "pnpm db:migrate && pnpm content:sync",
+    "dev": "pnpm --parallel --filter @mjh/api --filter @mjh/web dev",
+    "build": "pnpm --filter @mjh/web build",
+    "start": "pnpm --parallel --filter @mjh/api --filter @mjh/web start",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r --no-bail typecheck",
+    "test": "vitest run",
+    "e2e": "pnpm --filter @mjh/web e2e",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "db:generate": "pnpm --filter @mjh/db generate",
+    "db:migrate": "pnpm --filter @mjh/db migrate",
+    "db:reset": "pnpm --filter @mjh/db reset",
+    "content:sync": "pnpm --filter @mjh/content-sync sync",
+    "content:hash-flag": "pnpm --filter @mjh/content-sync hash-flag",
+    "content:check": "pnpm --filter @mjh/content-sync check",
+    "content:gen": "pnpm --filter @mjh/content-sync gen",
+    "lab:up": "docker compose --profile lab up -d --build attackbox lab-intranet",
+    "lab:build": "docker compose build lab-statut lab-jetons lab-coffre lab-bastion",
+    "lab:down": "docker compose --profile lab stop attackbox lab-intranet",
+    "lab:reset": "docker compose --profile lab up -d --build --force-recreate attackbox lab-intranet",
+    "lab:status": "docker compose --profile lab ps attackbox lab-intranet"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

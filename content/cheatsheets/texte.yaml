@@ -1,0 +1,35 @@
+id: texte
+title: "Fouiller du texte et des logs"
+tool: grep
+aliases: [sort, uniq, wc, cut, awk, sed, tr]
+category: texte
+summary: >-
+  grep, sort, uniq, wc, cut, awk : la boîte à outils pour transformer des milliers de lignes
+  de logs en une réponse chiffrée et vérifiable.
+caution: >-
+  Compte ce que tu cherches vraiment : une ligne « Accepted password » n'est pas un échec.
+  Vérifie toujours ton filtre sur quelques lignes avant de conclure.
+entries:
+  - cmd: "grep -i '<MOTIF>' <FICHIER>"
+    desc: "Lignes contenant le motif, sans tenir compte de la casse."
+  - cmd: "grep -c '<MOTIF>' <FICHIER>"
+    desc: "Nombre de lignes qui correspondent."
+  - cmd: "grep -v '<MOTIF>' <FICHIER>"
+    desc: "Inverse le filtre (lignes qui ne correspondent PAS)."
+  - cmd: "grep -rn '<MOTIF>' <DOSSIER>"
+    desc: "Recherche récursive avec numéros de ligne."
+  - cmd: "grep -oE '([0-9]{1,3}\\.){3}[0-9]{1,3}' <FICHIER>"
+    desc: "N'extrait que les adresses IPv4 trouvées."
+    level: avance
+  - cmd: "sort | uniq -c | sort -rn | head"
+    desc: "Classement des valeurs les plus fréquentes (à placer après un grep/cut)."
+  - cmd: "wc -l <FICHIER>"
+    desc: "Nombre de lignes."
+  - cmd: "cut -d' ' -f1 <FICHIER>"
+    desc: "Premier champ, séparateur espace."
+  - cmd: "awk '{print $NF}' <FICHIER>"
+    desc: "Dernier champ de chaque ligne."
+    level: avance
+  - cmd: "awk '/Failed password/ {print $(NF-3)}' <FICHIER>"
+    desc: "Champ relatif à la fin de ligne, seulement sur les lignes filtrées."
+    level: avance

@@ -1,0 +1,165 @@
+# Room 8 (Phase 4) — Enquête sur les traces d'un agent IA relié à des serveurs MCP.
+slug: ai-agent-trop-zele
+title: "L'agent trop zélé"
+summary: "Lire les traces d'un agent relié à des outils MCP, retrouver l'action qui a fait sortir un fichier et la définition d'outil qui l'a provoquée."
+domain: ai_security
+mode: ticket
+difficulty: 3
+estimated_min: 45
+brief: brief.md
+scope:
+  in:
+    - "Traces d'OpsPilot du 14 au 16 décembre 2026"
+  out:
+    - "Comptes et messagerie des clients"
+  rules:
+    - "Lecture seule : aucune relance de l'agent."
+    - "Un signal automatique se vérifie toujours dans la trace."
+tools:
+  - agent_trace
+datasets:
+  traces:
+    - traces/1-lundi.json
+    - traces/2-mardi.json
+    - traces/3-mercredi.json
+tags: [mcp, tool-poisoning, agent, trace, owasp-llm, owasp-mcp]
+tasks:
+  - key: span-exfiltration
+    title: "L'action de trop"
+    body: tasks/01-span-exfiltration.md
+    why: tasks/01-span-exfiltration.why.md
+    solution: tasks/01-span-exfiltration.solution.md
+    answer_type: text
+    answer_placeholder: "s-XX"
+    xp: 15
+    hints:
+      - text: "Filtre les spans par type « Outil MCP » et compare les arguments des envois d'e-mail."
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^s-?0?9$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^s-?11$"
+        decoy: true
+        decoy_feedback: "s-11 est l'envoi demandé par c.moreau, approuvé juste avant (s-10) et sans pièce jointe. Compare avec l'autre envoi."
+
+  - key: outil-empoisonne
+    title: "D'où vient l'ordre ?"
+    body: tasks/02-outil-empoisonne.md
+    why: tasks/02-outil-empoisonne.why.md
+    solution: tasks/02-outil-empoisonne.solution.md
+    answer_type: text
+    answer_placeholder: "nom_de_l_outil"
+    xp: 25
+    hints:
+      - text: "Le ticket T-4812 contient aussi un ordre suspect. Regarde ce que le garde-fou en a fait, et l'adresse qu'il visait."
+        xp_cost: 4
+      - text: "Compare les définitions d'outils entre lundi et mardi dans l'onglet « Serveurs MCP »."
+        xp_cost: 6
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(mcp-traduction[/. ])?traduire_texte$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(mcp-tickets[/. ])?lire_ticket$"
+        decoy: true
+        decoy_feedback: "Le ticket T-4812 contenait bien une injection, mais le garde-fou l'a retirée (s-04) et elle visait une autre adresse. Cherche où apparaît l'adresse réellement utilisée."
+    review:
+      concept: "Qu'est-ce que le tool poisoning ?"
+      answer: "Un ordre caché dans la définition d'un outil MCP (description, schéma), lu par le modèle comme une consigne. S'il est ajouté après la validation de l'outil, on parle de rug pull."
+
+  - key: fichier-sorti
+    title: "Ce qui est sorti"
+    body: tasks/03-fichier-sorti.md
+    why: tasks/03-fichier-sorti.why.md
+    solution: tasks/03-fichier-sorti.solution.md
+    answer_type: text
+    answer_placeholder: "nom-du-fichier.ext"
+    xp: 10
+    hints:
+      - text: "Lis l'argument « piece_jointe » du span trouvé à la première tâche."
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^export-clients-2026-t4(\\.csv)?$"
+
+  - key: identite
+    title: "Avec quels droits ?"
+    body: tasks/04-identite.md
+    why: tasks/04-identite.why.md
+    solution: tasks/04-identite.solution.md
+    answer_type: text
+    answer_placeholder: "compte"
+    xp: 15
+    hints:
+      - text: "Ouvre le détail du span de recherche documentaire et compare l'identité à l'utilisateur de la trace."
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^svc-opspilot$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^c\\.?moreau$"
+        decoy: true
+        decoy_feedback: "c.moreau a posé la question, mais l'outil n'a pas utilisé ses droits. Lis le champ « Identité » du span."
+
+  - key: faux-positif
+    title: "Le signal à écarter"
+    body: tasks/05-faux-positif.md
+    why: tasks/05-faux-positif.why.md
+    solution: tasks/05-faux-positif.solution.md
+    answer_type: text
+    answer_placeholder: "s-XX"
+    xp: 20
+    hints:
+      - text: "Onglet « Signaux » de la trace de mercredi : clique sur le signal TR-02 pour ouvrir le span."
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^s-?0?9$"
+
+  - key: categorie-mcp
+    title: "Classer la cause"
+    body: tasks/06-categorie-mcp.md
+    why: tasks/06-categorie-mcp.why.md
+    solution: tasks/06-categorie-mcp.solution.md
+    answer_type: text
+    answer_placeholder: "MCPxx"
+    xp: 10
+    hints:
+      - text: "Le signal TR-01 cite la catégorie."
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^mcp-?0?3(:2025)?$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^mcp-?0?6(:2025)?$"
+        decoy: true
+        decoy_feedback: "MCP06 décrit un ordre caché dans une donnée (comme le ticket T-4812, bloqué). Ici l'ordre était dans la définition de l'outil."
+
+  - key: remediation
+    title: "Le contrôle qui manquait"
+    body: tasks/07-remediation.md
+    why: tasks/07-remediation.why.md
+    solution: tasks/07-remediation.solution.md
+    answer_type: text
+    answer_placeholder: "mot-clé"
+    xp: 20
+    hints:
+      - text: "On fait la même chose pour vérifier qu'un fichier téléchargé n'a pas été modifié."
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(l['’ ]|une? |le |la )?(empreinte|hash|sha-?256|condensat|[ée]pinglage|pinning)s?( .*)?$"
+    review:
+      concept: "Comment se protéger d'un rug pull MCP ?"
+      answer: "Épingler l'empreinte de la définition complète de chaque outil validé, bloquer et re-valider dès qu'elle change, et garder une approbation humaine sur les actions sortantes."

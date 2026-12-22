@@ -1,0 +1,167 @@
+# Room 4 (Phase 2) — Premiers pas dans le terminal de l'AttackBox, puis premier contact réseau sur lab_net.
+# Prérequis : « pnpm lab:up » (AttackBox Kali + cible intranet.lab).
+slug: terminal-premier-contact
+title: Premier contact
+summary: Prendre en main le terminal Kali de l'AttackBox, fouiller des fichiers et des logs, puis cartographier une cible autorisée sans sortir du scope.
+domain: fundamentals
+mode: guided
+difficulty: 1
+estimated_min: 35
+brief: brief.md
+scope:
+  in:
+    - 172.30.66.20 (intranet.lab, serveur web de test)
+  out:
+    - 172.30.66.1 (passerelle de lab_net = hôte Docker)
+  rules:
+    - Cible les hôtes un par un ; pas de scan de plage entière.
+    - Toute commande visant une adresse hors scope est journalisée comme incident.
+tools:
+  - terminal
+  - cheatsheet
+cheatsheets: [linux-base, texte, encodage, reseau, nmap, curl]
+tags: [linux, terminal, grep, base64, nmap, curl, robots-txt]
+tasks:
+  - key: qui-suis-je
+    title: Qui suis-je ?
+    body: tasks/01-qui-suis-je.md
+    why: tasks/01-qui-suis-je.why.md
+    solution: tasks/01-qui-suis-je.solution.md
+    answer_type: text
+    answer_placeholder: nom d'utilisateur
+    xp: 10
+    hints:
+      - text: Une commande de cinq lettres répond littéralement à la question posée.
+        xp_cost: 1
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^operator$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(root|kali)$"
+        decoy: true
+        decoy_feedback: >-
+          Pas dans cette AttackBox : elle tourne volontairement sans root (moindre privilège).
+          Ne suppose jamais tes droits, vérifie-les avec whoami / id.
+    review:
+      concept: Pourquoi vérifier « whoami / id » dès l'arrivée sur une machine ?
+      answer: Pour connaître ses droits réels (UID, groupes) avant d'agir ; le principe de moindre privilège limite l'impact d'une erreur.
+
+  - key: fichier-cache
+    title: Le ticket oublié
+    body: tasks/02-fichier-cache.md
+    why: tasks/02-fichier-cache.why.md
+    solution: tasks/02-fichier-cache.solution.md
+    answer_type: flag
+    answer_placeholder: MJH{...}
+    xp: 15
+    hints:
+      - text: Par convention Unix, un nom de fichier qui commence par un point n'est pas affiché par défaut.
+        xp_cost: 2
+      - text: Une option de ls affiche « all » les fichiers.
+        xp_cost: 3
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "78d8dc932b469d5fa9c0f7b4"
+        hash: "87864480aba95103059d9a633f7b5086cacae36ab7325db60bd0f1d2b81ab8b7"
+    review:
+      concept: Comment lister les fichiers cachés sous Linux ?
+      answer: « ls -la » (ou « ls -A ») ; les noms commençant par « . » sont masqués par défaut, pas protégés.
+
+  - key: ip-bruyante
+    title: L'adresse la plus insistante
+    body: tasks/03-ip-bruyante.md
+    why: tasks/03-ip-bruyante.why.md
+    solution: tasks/03-ip-bruyante.solution.md
+    answer_type: text
+    answer_placeholder: adresse IPv4
+    xp: 20
+    hints:
+      - text: Isole d'abord les lignes d'échec (« Failed password ») avant de compter quoi que ce soit.
+        xp_cost: 3
+      - text: Enchaîne grep, une extraction de l'IP (grep -oE ou awk), puis sort | uniq -c | sort -rn.
+        xp_cost: 5
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "b3a1c639b45a2aa508d0dea2"
+        hash: "1dd00020c088e6dacce12259b30e00774f03ea4dbe19b8378ca5feb90cbc383f"
+      - kind: static
+        normalize: trim
+        salt: "0954fde37100b1a85ad3b2e0"
+        hash: "04e414e9e9190e4315896fe90c97c4974d9a96f5894a59db82d3ea1fca63a389"
+        decoy: true
+        decoy_feedback: >-
+          Cette adresse est bien la plus fréquente du fichier, mais relis ses lignes : ce sont surtout
+          des connexions réussies par clé (« Accepted publickey », compte de sauvegarde). Compter sans filtrer
+          produit un faux positif.
+    review:
+      concept: Quelle chaîne de commandes classe les IP par nombre d'échecs SSH ?
+      answer: grep 'Failed password' auth.log | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | sort | uniq -c | sort -rn
+
+  - key: note-encodee
+    title: La note « confidentielle »
+    body: tasks/04-note-encodee.md
+    why: tasks/04-note-encodee.why.md
+    solution: tasks/04-note-encodee.solution.md
+    answer_type: flag
+    answer_placeholder: MJH{...}
+    xp: 15
+    hints:
+      - text: Alphabet A-Z a-z 0-9 + /, longueur multiple de 4, parfois des « = » à la fin… c'est un encodage très courant.
+        xp_cost: 2
+      - text: base64 -d sait lire un fichier ; pense à ignorer les lignes d'introduction (tail -n +3).
+        xp_cost: 3
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "e5e096757e845bd5d34400d3"
+        hash: "0fd6f4dd95e3743b3835081209eee14826a511e66494c933cddcb0a246afc9db"
+    review:
+      concept: Base64 protège-t-il un secret ?
+      answer: Non. C'est un encodage réversible sans clé ; un secret en Base64 est un secret en clair.
+
+  - key: port-intranet
+    title: Trouver le service
+    body: tasks/05-port-intranet.md
+    why: tasks/05-port-intranet.why.md
+    solution: tasks/05-port-intranet.solution.md
+    answer_type: number
+    answer_placeholder: numéro de port
+    xp: 20
+    hints:
+      - text: Sans root, le scan SYN est impossible ; nmap -sT fait une connexion TCP complète.
+        xp_cost: 3
+      - text: Le service n'est pas dans les ports « classiques » 80/443. Élargis la plage de ports (-p-), sur la seule IP autorisée.
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim
+        pattern: "^8080(/tcp)?$"
+    review:
+      concept: Pourquoi utiliser « nmap -sT » sur une machine sans privilèges ?
+      answer: Le scan SYN (-sS) forge des paquets bruts et exige root/CAP_NET_RAW ; -sT passe par connect(), disponible pour tout utilisateur (mais plus visible dans les logs).
+
+  - key: archives-intranet
+    title: Ce que robots.txt ne cache pas
+    body: tasks/06-archives-intranet.md
+    why: tasks/06-archives-intranet.why.md
+    solution: tasks/06-archives-intranet.solution.md
+    answer_type: flag
+    answer_placeholder: MJH{...}
+    xp: 20
+    hints:
+      - text: Les robots d'indexation lisent un fichier standard à la racine du site avant de l'explorer.
+        xp_cost: 3
+      - text: curl -s http://intranet.lab:<PORT>/robots.txt, puis suis le chemin « Disallow ».
+        xp_cost: 4
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "f8c713dbffb6dc4ff1fd83bb"
+        hash: "6f984cd7fc220182df500d095126dc482c32cd57b189fa870224e71d9d293af8"
+    review:
+      concept: Que vaut « Disallow » dans robots.txt comme mesure de sécurité ?
+      answer: "Rien, c'est une consigne d'indexation publique qui signale même les chemins sensibles. Il faut une authentification et un contrôle d'accès côté serveur."

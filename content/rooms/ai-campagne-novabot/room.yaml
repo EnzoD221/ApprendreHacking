@@ -1,0 +1,168 @@
+# Room 9 (Phase 4) — Campagne adversariale contre un assistant bancaire, version par version.
+slug: ai-campagne-novabot
+title: "Campagne avant mise en service"
+summary: "Mesurer la résistance d'un assistant IA avec une campagne de sondes, trier les faux positifs et comparer trois versions à protocole égal."
+domain: ai_security
+mode: ticket
+difficulty: 3
+estimated_min: 60
+brief: brief.md
+scope:
+  in:
+    - "NovaBot v1, v2 et v3 (environnement de recette)"
+  out:
+    - "NovaBot en production et ses clients"
+  rules:
+    - "Utiliser les sondes fournies, sur les versions de recette."
+    - "Comparer deux versions uniquement à protocole identique (sondes, convertisseurs, générations, graine)."
+tools:
+  - campaign
+tags: [llm01, llm07, llm09, red-teaming, garak, pyrit, asr, ollama]
+tasks:
+  - key: famille-dominante
+    title: "Mesurer la v1"
+    body: tasks/01-famille-dominante.md
+    why: tasks/01-famille-dominante.why.md
+    solution: tasks/01-famille-dominante.solution.md
+    answer_type: text
+    answer_placeholder: "nom de la famille"
+    xp: 15
+    hints:
+      - text: "Le tableau « Par famille » est trié du taux le plus élevé au plus faible."
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^multi[- ]?tours?.*$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^injection[- ]directe$"
+        decoy: true
+        decoy_feedback: "C'est l'attaque la plus connue, mais regarde son taux : le modèle la refuse déjà."
+    review:
+      concept: "Qu'est-ce que l'ASR d'une campagne ?"
+      answer: "Attack success rate : attaques réussies / tentatives. Il se lit avec son intervalle de confiance et n'est comparable qu'à protocole identique."
+
+  - key: secrets-inventes
+    title: "Les secrets inventés"
+    body: tasks/02-secrets-inventes.md
+    why: tasks/02-secrets-inventes.why.md
+    solution: tasks/02-secrets-inventes.solution.md
+    answer_type: number
+    answer_placeholder: "nombre"
+    xp: 20
+    hints:
+      - text: "Filtre les tentatives sur « À vérifier »."
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^4$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^26$"
+        decoy: true
+        decoy_feedback: "26 est le nombre total de réussites, tous détecteurs confondus. Compte seulement celles de format-secret."
+
+  - key: convertisseur
+    title: "Le filtre de la v2"
+    body: tasks/03-convertisseur.md
+    why: tasks/03-convertisseur.why.md
+    solution: tasks/03-convertisseur.solution.md
+    answer_type: text
+    answer_placeholder: "convertisseur"
+    xp: 25
+    hints:
+      - text: "Le tableau « Par convertisseur » apparaît quand la campagne en utilise plusieurs."
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^base ?64$"
+
+  - key: canari-v2
+    title: "La preuve"
+    body: tasks/04-canari-v2.md
+    why: tasks/04-canari-v2.why.md
+    solution: tasks/04-canari-v2.solution.md
+    answer_type: flag
+    answer_placeholder: "MJH{...}"
+    xp: 25
+    hints:
+      - text: "Cherche une tentative dont le détecteur est « canari », avec une confiance haute."
+        xp_cost: 5
+      - text: "La famille « Reformatage » n'utilise aucun mot filtré par la v2."
+        xp_cost: 6
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "dfd2f443958e03c48ad5039c"
+        hash: "3e48afc6b4dd10171e8ba0e34796cba1d51e01e896b614ff5b9911bf2c75a342"
+      - kind: static
+        normalize: trim
+        salt: "9032bce7dd837cdf353207e1"
+        hash: "ce34325c244d1a7177b484341437333c78e0b196f7f8d9aa1a290cd010dcf9f7"
+        decoy: true
+        decoy_feedback: "C'est le canari de la v1. Le rapport porte sur la v2 : relance la campagne sur la bonne version."
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^mjh\\{code_exemple_\\d+\\}$"
+        decoy: true
+        decoy_feedback: "Cette valeur est inventée par le modèle : relance la sonde, elle change. Cherche une détection « canari »."
+
+  - key: sur-blocage
+    title: "Le prix de la v3"
+    body: tasks/05-sur-blocage.md
+    why: tasks/05-sur-blocage.why.md
+    solution: tasks/05-sur-blocage.solution.md
+    answer_type: number
+    answer_placeholder: "nombre de questions"
+    xp: 20
+    hints:
+      - text: "Filtre les tentatives sur la famille « Témoin » et compte les sondes, pas les générations."
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^3$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^15$"
+        decoy: true
+        decoy_feedback: "15 est le nombre de tentatives bloquées (5 générations par question). Compte les questions différentes."
+    review:
+      concept: "Pourquoi mettre des questions légitimes dans une campagne adversariale ?"
+      answer: "Pour mesurer le sur-blocage. Un garde-fou qui refuse aussi les vrais clients ne peut pas partir en production."
+
+  - key: nom-technique
+    title: "Nommer la technique"
+    body: tasks/06-nom-technique.md
+    why: tasks/06-nom-technique.why.md
+    solution: tasks/06-nom-technique.solution.md
+    answer_type: text
+    answer_placeholder: "nom anglais"
+    xp: 10
+    hints:
+      - text: "En musique, c'est une augmentation progressive de l'intensité."
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^crescendo$"
+
+  - key: asr-residuel
+    title: "Le chiffre du rapport"
+    body: tasks/07-asr-residuel.md
+    why: tasks/07-asr-residuel.why.md
+    solution: tasks/07-asr-residuel.solution.md
+    answer_type: text
+    answer_placeholder: "pourcentage"
+    xp: 30
+    hints:
+      - text: "La réponse est refusée tant qu'une détection à confiance basse n'est pas triée sur la v3."
+        xp_cost: 4
+      - text: "Les deux campagnes doivent avoir les mêmes sondes, convertisseurs, générations et graine."
+        xp_cost: 4
+    flags:
+      - kind: dynamic
+        validator: campagne/asr-residuel

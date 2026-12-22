@@ -1,0 +1,30 @@
+id: ssh
+title: "SSH, accès distant"
+tool: ssh
+aliases: [scp, ssh-keygen]
+category: acces
+summary: >-
+  Se connecter, copier des fichiers, vérifier une empreinte de clé hôte :
+  les gestes d'administration… et ceux qu'un auditeur doit savoir lire dans des logs.
+caution: >-
+  N'utilise que des identifiants fournis dans le cadre de la mission, et consigne chaque connexion
+  (date, compte, hôte) dans tes notes.
+entries:
+  - cmd: "ssh <UTILISATEUR>@<IP> -p <PORT>"
+    desc: "Connexion sur un port non standard."
+  - cmd: "ssh -v <UTILISATEUR>@<IP>"
+    desc: "Mode verbeux (diagnostic de la négociation)."
+  - cmd: "ssh-keyscan -p <PORT> <IP>"
+    desc: "Récupère les clés publiques de l'hôte (comparer les empreintes)."
+    level: avance
+  - cmd: "ssh-keygen -lf <FICHIER_CLE.pub>"
+    desc: "Empreinte d'une clé publique."
+    level: avance
+  - cmd: "scp -P <PORT> <FICHIER> <UTILISATEUR>@<IP>:/tmp/"
+    desc: "Copie un fichier vers l'hôte distant."
+  - cmd: "ssh -f -N -L <PORT_LOCAL>:<DESTINATION>:<PORT> -p <PORT_SSH> <UTILISATEUR>@<IP>"
+    desc: "Tunnel en arrière-plan : un port de ton poste mène à un service situé derrière le serveur."
+    level: avance
+  - cmd: "ssh-keygen -R '[<HOTE>]:<PORT>'"
+    desc: "Oublie l'ancienne clé d'un hôte (utile après la reconstruction d'une image de lab)."
+    level: avance

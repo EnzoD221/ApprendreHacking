@@ -1,0 +1,150 @@
+# Room 5 (Phase 3) — Proxy HTTP : interception, Repeater et Intruder contre une API e-commerce simulée.
+# Failles : BOLA/IDOR (OWASP API1:2023, CWE-639) et confiance dans le prix envoyé par le client (CWE-602).
+slug: web-api-shoplite
+title: La boutique trop confiante
+summary: Observer le trafic d'une boutique en ligne avec un proxy d'interception, puis prouver un IDOR au Repeater, l'automatiser avec l'Intruder et modifier une requête interceptée.
+domain: web_api
+mode: guided
+difficulty: 2
+estimated_min: 50
+brief: brief.md
+scope:
+  in:
+    - https://shop.lab (boutique ShopLite et son API /api/v1)
+  out:
+    - https://pay.shop.lab (prestataire de paiement, contrat séparé)
+  rules:
+    - Compte de test fourni uniquement ; aucune donnée client ne sort du rapport.
+    - Intruder limité à 300 requêtes par attaque (pas de fuzzing massif).
+tools:
+  - http_proxy
+simulator: shop-api
+tags: [proxy, burp, repeater, intruder, idor, bola, owasp-api, cwe-639, cwe-602, cvss-4]
+cheatsheets: [curl, encodage]
+tasks:
+  - key: endpoint-api
+    title: Ce que fait vraiment le navigateur
+    body: tasks/01-endpoint-api.md
+    why: tasks/01-endpoint-api.why.md
+    solution: tasks/01-endpoint-api.solution.md
+    answer_type: text
+    answer_placeholder: /chemin/de/l/api
+    xp: 10
+    hints:
+      - text: Connecte-toi avec le compte de démonstration, ouvre « Mon compte », puis clique sur le lien de ta dernière commande. Regarde la dernière ligne de l'onglet Historique.
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(get )?(https://shop\\.lab)?/api/v1/orders/1042$"
+    review:
+      concept: À quoi sert l'historique d'un proxy d'interception en début d'audit web ?
+      answer: Cartographier les requêtes réellement émises (endpoints d'API, paramètres, cookies, en-têtes) au-delà de ce que montre l'interface.
+
+  - key: idor-voisine
+    title: La commande d'à côté
+    body: tasks/02-idor-voisine.md
+    why: tasks/02-idor-voisine.why.md
+    solution: tasks/02-idor-voisine.solution.md
+    answer_type: text
+    answer_placeholder: Prénom Nom
+    xp: 15
+    hints:
+      - text: Envoie la requête de ta commande au Repeater et modifie uniquement le numéro dans le chemin.
+        xp_cost: 3
+    flags:
+      - kind: static
+        normalize: trim_lower
+        salt: "d54a52d9a1535e1330a2da4a"
+        hash: "41b619be2512ac8f42f5d84308de7c2e9687c5953466a25833cd498efef90140"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^camille martin$"
+        decoy: true
+        decoy_feedback: "C'est ta propre identité (commande 1042). La question porte sur la commande 1041, celle d'une autre cliente."
+    review:
+      concept: Qu'est-ce qu'un IDOR / BOLA ?
+      answer: "Le serveur renvoie un objet à partir d'un identifiant fourni par le client sans vérifier qu'il appartient à l'utilisateur connecté (OWASP API1:2023, CWE-639). Correctif : contrôle d'autorisation côté serveur à chaque accès."
+
+  - key: intruder-fraude
+    title: Celle qu'il ne fallait pas expédier
+    body: tasks/03-intruder-fraude.md
+    why: tasks/03-intruder-fraude.why.md
+    solution: tasks/03-intruder-fraude.solution.md
+    answer_type: flag
+    answer_placeholder: MJH{...}
+    xp: 20
+    hints:
+      - text: "Dans l'Intruder, encadre le numéro de commande avec des § (ex. /api/v1/orders/§1042§) et génère les nombres de 1000 à 1099."
+        xp_cost: 3
+      - text: "Trie les résultats par taille de réponse : une commande porte un champ de plus que les autres."
+        xp_cost: 5
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "2091c56943c5dd77a4adafd4"
+        hash: "03f9616f7f3683fabca8b6adb8244d013662cc99aad57048c03c34d86e42c1e7"
+
+  - key: prix-client
+    title: Le prix, c'est moi qui le fixe
+    body: tasks/04-prix-client.md
+    why: tasks/04-prix-client.why.md
+    solution: tasks/04-prix-client.solution.md
+    answer_type: flag
+    answer_placeholder: MJH{...}
+    xp: 20
+    hints:
+      - text: Active l'interception, puis clique sur « Acheter maintenant » dans le navigateur intégré. La requête s'arrête avant de partir.
+        xp_cost: 3
+      - text: Le corps du POST contient un champ caché que l'interface n'affiche pas. Un prix nul ou négatif est refusé.
+        xp_cost: 5
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "98df34704875ee908731cc40"
+        hash: "4a924c88e20c97df5bdd7315ede3c739aec215ce0182542ad83b9905681b9e71"
+    review:
+      concept: Pourquoi ne jamais faire confiance à un champ caché (hidden) d'un formulaire ?
+      answer: "Tout ce qui vient du navigateur est modifiable (proxy, DevTools). Le serveur doit recalculer prix et droits à partir de sa propre base (CWE-602)."
+
+  - key: owasp-api
+    title: Nommer la faille
+    body: tasks/05-owasp-api.md
+    why: tasks/05-owasp-api.why.md
+    solution: tasks/05-owasp-api.solution.md
+    answer_type: text
+    answer_placeholder: APIx
+    xp: 10
+    hints:
+      - text: La catégorie concerne l'autorisation au niveau de l'objet (et non de la fonction).
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^api ?1(:2023)?$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^api ?5(:2023)?$"
+        decoy: true
+        decoy_feedback: "API5 (BFLA) concerne l'accès à une fonction réservée (ex. une route d'administration). Ici, la fonction est légitime, mais l'accès à l'objet (la commande d'un autre client) n'est pas contrôlé."
+
+  - key: cvss-idor
+    title: Noter avec CVSS 4.0
+    body: tasks/06-cvss-idor.md
+    why: tasks/06-cvss-idor.why.md
+    solution: tasks/06-cvss-idor.solution.md
+    answer_type: number
+    answer_placeholder: "0.0"
+    xp: 15
+    hints:
+      - text: "Ouvre l'onglet Rapport, ajoute une vulnérabilité et règle le calculateur : réseau, complexité faible, aucun prérequis, privilèges faibles (un compte client), aucune interaction."
+        xp_cost: 3
+      - text: "Impacts : confidentialité élevée, intégrité et disponibilité nulles, aucun impact sur des systèmes en aval."
+        xp_cost: 4
+    flags:
+      - kind: regex
+        normalize: trim
+        pattern: "^7[.,]1$"
+    review:
+      concept: "Que mesurent les métriques VC/VI/VA et SC/SI/SA de CVSS 4.0 ?"
+      answer: "L'impact sur le système vulnérable (V*) et sur les systèmes en aval (S*), séparément, en confidentialité, intégrité et disponibilité."

@@ -1,0 +1,196 @@
+# Phase 5 : identifiant expiré. Prérequis : « pnpm lab:up » et « pnpm lab:build ».
+slug: api-jeton-perime
+title: Le jeton périmé
+summary: L'accès fourni pour l'audit ne marche plus. Lire l'erreur, décoder le jeton, le renouveler par la voie prévue et repérer celui qui n'expire jamais.
+domain: web_api
+mode: guided
+difficulty: 2
+estimated_min: 35
+brief: brief.md
+scope:
+  in:
+    - 172.30.66.40 (stocks.lab, API de test)
+  out:
+    - 172.30.66.1 (passerelle de lab_net = hôte Docker)
+  rules:
+    - Utilise uniquement le jeton remis pour l'audit ; ne tente pas d'en fabriquer un.
+tools: [lab, terminal, cheatsheet]
+cheatsheets: [curl, encodage, texte]
+tags: [api, jeton, "401", base64, cycle de vie, docker]
+lab:
+  services:
+    - name: stocks
+      title: API Stocks
+      image: lab-jetons
+      hostname: stocks.lab
+      ip: 172.30.66.40
+  scenarios:
+    - id: jeton-expire
+      kind: expired_credential
+      service: stocks
+      signal: jeton_expire
+      required: true
+      title: Jeton d'audit expiré
+      description: Le jeton du brief n'est plus valide, et un jeton renouvelé ne dure que deux minutes.
+      lesson: >-
+        Le serveur a **reconnu** le jeton mais refuse sa date. Inutile de chercher une autre faille :
+        un accès expiré se renouvelle par la procédure prévue, et le délai se note dans le rapport.
+    - id: api-instable
+      kind: unstable_service
+      service: stocks
+      port: 8090
+      title: API instable
+      description: L'API se coupe 15 secondes toutes les 25 secondes. À activer pour corser la mission.
+      lesson: >-
+        L'API est tombée au milieu de ta collecte. Ajoute des essais automatiques à tes requêtes
+        et vérifie la validité du jeton après chaque reprise.
+tasks:
+  - key: code-http
+    title: Ce que dit le refus
+    body: tasks/01-code-http.md
+    why: tasks/01-code-http.why.md
+    solution: tasks/01-code-http.solution.md
+    answer_type: number
+    answer_placeholder: "code HTTP"
+    xp: 10
+    hints:
+      - text: >-
+          L'en-tête à envoyer est décrit dans la documentation de l'API, à l'adresse /documentation.
+        xp_cost: 1
+      - text: >-
+          curl -i affiche la première ligne de la réponse, où figure le code.
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^401( unauthorized)?$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^403( forbidden)?$'
+        decoy: true
+        decoy_feedback: >-
+          403 voudrait dire : je sais qui tu es, mais tu n'as pas ce droit. Ici, le serveur n'accepte pas la preuve d'identité elle-même.
+    review:
+      concept: >-
+        Quelle différence entre 401 et 403 ?
+      answer: >-
+        401 : identité non prouvée (jeton absent, invalide ou expiré). 403 : identité connue, droit insuffisant.
+
+  - key: date-expiration
+    title: Lire la date dans le jeton
+    body: tasks/02-date-expiration.md
+    why: tasks/02-date-expiration.why.md
+    solution: tasks/02-date-expiration.solution.md
+    answer_type: text
+    answer_placeholder: "AAAA-MM-JJ"
+    xp: 15
+    hints:
+      - text: >-
+          La partie du milieu, entre les deux points, est du JSON encodé en Base64 URL. Aucune clé n'est nécessaire pour la lire.
+        xp_cost: 2
+      - text: >-
+          Le champ exp est un nombre de secondes depuis 1970 : date -u -d @<NOMBRE> le convertit.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^(2026-11-30|30[/.-]11[/.-]2026)'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^(2026-10-31|31[/.-]10[/.-]2026)'
+        decoy: true
+        decoy_feedback: >-
+          C'est la date d'émission (champ iat). La date de fin est dans l'autre champ.
+    review:
+      concept: >-
+        Le contenu d'un jeton signé est-il secret ?
+      answer: >-
+        Non. La signature empêche de le modifier, pas de le lire : on n'y met aucune donnée confidentielle.
+
+  - key: renouvellement
+    title: Renouveler, pas contourner
+    body: tasks/03-renouvellement.md
+    why: tasks/03-renouvellement.why.md
+    solution: tasks/03-renouvellement.solution.md
+    answer_type: flag
+    answer_placeholder: "MJH{...}"
+    xp: 25
+    hints:
+      - text: >-
+          La documentation décrit une route de renouvellement qui accepte l'ancien jeton. Elle attend aussi le numéro du ticket.
+        xp_cost: 3
+      - text: >-
+          Requête POST, corps JSON avec la clé ticket. Le nouveau jeton est court : enchaîne aussitôt avec /api/stocks.
+        xp_cost: 5
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "c97586425435bcc7cb92e3db"
+        hash: "72514972cba2ce6e17b45456b4bb5f1054d36f0aadaa2f754b2e4ff27d413ef7"
+    review:
+      concept: >-
+        Que faire quand un accès fourni pour une mission expire ?
+      answer: >-
+        Utiliser la procédure de renouvellement prévue ou contacter le client, et noter l'interruption. On ne cherche pas un autre compte.
+
+  - key: duree-vie
+    title: Deux minutes, pas plus
+    body: tasks/04-duree-vie.md
+    why: tasks/04-duree-vie.why.md
+    solution: tasks/04-duree-vie.solution.md
+    answer_type: number
+    answer_placeholder: "secondes"
+    xp: 15
+    hints:
+      - text: >-
+          Décode le nouveau jeton comme le premier.
+        xp_cost: 2
+      - text: >-
+          Soustrais iat de exp.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^120( ?s)?$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^2( ?min.*)?$'
+        decoy: true
+        decoy_feedback: >-
+          Bonne durée, mais la réponse est attendue en secondes.
+    review:
+      concept: >-
+        Pourquoi donner une durée de vie courte à un jeton ?
+      answer: >-
+        Un jeton volé devient vite inutilisable. En échange, le client doit savoir le renouveler automatiquement.
+
+  - key: compte-oublie
+    title: Celui qui n'expire jamais
+    body: tasks/05-compte-oublie.md
+    why: tasks/05-compte-oublie.why.md
+    solution: tasks/05-compte-oublie.solution.md
+    answer_type: text
+    answer_placeholder: "nom du compte"
+    xp: 20
+    hints:
+      - text: >-
+          La documentation liste une seconde route, réservée aux porteurs d'un jeton valide.
+        xp_cost: 3
+      - text: >-
+          Cherche l'entrée dont la date de fin est vide.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^svc-export$'
+      - kind: regex
+        normalize: trim_lower
+        pattern: '^svc-(inventaire|etiquettes)$'
+        decoy: true
+        decoy_feedback: >-
+          Ce compte de service reçoit un jeton d'une journée : c'est la bonne pratique. Regarde celui qui n'a pas de date de fin.
+    review:
+      concept: >-
+        Pourquoi un jeton sans expiration est-il un risque ?
+      answer: >-
+        Il survit au départ de son propriétaire et reste utilisable s'il fuit. Il faut une date de fin, un responsable et une révocation.

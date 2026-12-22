@@ -1,0 +1,27 @@
+# Système de fichiers VIRTUEL du simulateur InvoiceHub (aucun accès au disque réel).
+base_dir: /var/www/invoicehub/invoices
+files:
+  /var/www/invoicehub/invoices/facture-2026-01.pdf: |
+    %PDF-1.7 (contenu simulé)
+    ACME LOGISTIQUE — Facture F-2026-01
+    Client : Transports Morel SARL — Montant TTC : 4 812,00 EUR
+  /var/www/invoicehub/invoices/facture-2026-02.pdf: |
+    %PDF-1.7 (contenu simulé)
+    ACME LOGISTIQUE — Facture F-2026-02
+    Client : Boulangeries Pelletier — Montant TTC : 1 090,80 EUR
+  /var/www/invoicehub/CHANGELOG.txt: |
+    2.3.1 — Correctif : compatibilité avec les anciens liens de factures encodés (décodage supplémentaire du paramètre file).
+    2.3.0 — Ajout du WAF ShieldGate en frontal.
+  /etc/hostname: |
+    invoicehub-prod-01
+  /etc/passwd: |
+    root:x:0:0:root:/root:/bin/bash
+    daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+    www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+    invoicehub:x:1001:1001:MJH{p4sswd_n_3st_p4s_l4_c1bl3},,,:/opt/invoicehub:/bin/bash
+    audit:x:1002:1002:Compte audit Pentest,,,:/home/audit:/bin/bash
+  /etc/app/secrets.conf: |
+    # InvoiceHub — configuration sensible (NE PAS VERSIONNER)
+    DB_URL=postgres://invoicehub:Pr0d-Acme!2026@10.10.20.21:5432/invoices
+    SESSION_SIGNING_KEY=6f1c0b9e7a2d44c1b8e3f0a5d9c27e41
+    AUDIT_FLAG=MJH{d0ubl3_d3c0d3_byp4ss_w4f}

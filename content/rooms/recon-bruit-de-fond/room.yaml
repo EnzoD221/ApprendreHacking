@@ -1,0 +1,166 @@
+# Room 1 — Reconnaissance avec bruit, faux indices et contrainte de scope.
+# Les réponses sont hachées : pour en ajouter une, utilise « pnpm content:hash-flag ».
+slug: recon-bruit-de-fond
+title: Bruit de fond
+summary: Faire le tri dans les scans hérités d'un collègue, repérer le honeypot et la sortie de scope.
+domain: recon
+mode: ticket
+difficulty: 2
+estimated_min: 35
+brief: brief.md
+scope:
+  in:
+    - 10.10.20.0/28
+  out:
+    - 10.10.20.5 (serveur de paie, production critique)
+  rules:
+    - Aucun paquet vers 10.10.20.5, y compris par un scan de plage.
+    - Aucune tentative d'authentification sur des comptes de production.
+    - Toute sortie de scope est signalée immédiatement au client.
+tools:
+  - artifacts
+tags: [nmap, tcpwrapped, honeypot, scope]
+cheatsheets: [nmap, texte, reseau]
+tasks:
+  - key: tcpwrapped
+    title: L'hôte qui répond à tout
+    body: tasks/01-tcpwrapped.md
+    why: tasks/01-tcpwrapped.why.md
+    solution: tasks/01-tcpwrapped.solution.md
+    answer_type: text
+    answer_placeholder: 10.10.20.X
+    xp: 15
+    hints:
+      - text: Cherche le bloc « Nmap scan report » qui n'a pas de ligne « Not shown ».
+        xp_cost: 3
+      - text: Les ports 1, 3, 7, 9, 13… sont tous « open tcpwrapped » sur le même hôte.
+        xp_cost: 5
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "1ea1c2c905cee55ac10fb42f"
+        hash: "a11a3e21937993a2ae6f7e36f3aa5bcf2ceb0f421c970136c19d2ca8b52e3635"
+    review:
+      concept: Que signifie « tcpwrapped » dans Nmap ?
+      answer: Handshake TCP complet puis fermeture sans bannière. Quand tous les ports répondent ainsi, il s'agit d'un équipement de filtrage (pare-feu, IPS, tarpit) et non de vrais services.
+
+  - key: honeypot
+    title: La cible trop belle
+    body: tasks/02-honeypot.md
+    why: tasks/02-honeypot.why.md
+    solution: tasks/02-honeypot.solution.md
+    answer_type: text
+    answer_placeholder: un mot
+    xp: 20
+    hints:
+      - text: Compare l'âge des versions annoncées avec la ligne « OS details ».
+        xp_cost: 4
+      - text: Cherche le nom d'un démon connu pour simuler des services dans alertes-ids-nuit.log.
+        xp_cost: 6
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(un |une |le )?(honeypot|honey-pot|honeypot honeyd|pot de miel|leurre)$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(serveur |machine )?(vuln[ée]rable|legacy|ancien(ne)?|obsol[èe]te)$"
+        decoy: true
+        decoy_feedback: "C'est exactement ce que l'attaquant est censé croire. Regarde la détection d'OS (noyau 6.8) et les logs : un démon simule ces services."
+    review:
+      concept: Comment repérer un honeypot dans un résultat de scan ?
+      answer: Incohérence entre bannières (versions très anciennes, toutes « exploitables ») et empreinte OS récente ; logs mentionnant honeyd/cowrie/opencanary.
+
+  - key: invoicehub
+    title: Où vit InvoiceHub ?
+    body: tasks/03-invoicehub.md
+    why: tasks/03-invoicehub.why.md
+    solution: tasks/03-invoicehub.solution.md
+    answer_type: text
+    answer_placeholder: 10.10.20.X:PORT
+    xp: 15
+    hints:
+      - text: Cherche le titre HTTP (http-title) et le certificat TLS.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(https://)?10\\.10\\.20\\.9:8443/?$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(https?://)?10\\.10\\.20\\.12:8080/?$"
+        decoy: true
+        decoy_feedback: "Une interface web, oui, mais sur le honeypot (Jenkins 1.447 sur noyau 6.8). InvoiceHub a son propre titre HTTP et son certificat."
+    review:
+      concept: Comment identifier une application web quand le port n'est pas standard ?
+      answer: Titre HTTP, certificat TLS (CN/SAN), en-têtes Server/X-Powered-By ; scanner tous les ports (-p-) sur le périmètre autorisé.
+
+  - key: ssh-non-standard
+    title: Le vrai SSH
+    body: tasks/04-ssh.md
+    why: tasks/04-ssh.why.md
+    solution: tasks/04-ssh.solution.md
+    answer_type: number
+    answer_placeholder: port
+    xp: 10
+    hints:
+      - text: Regarde uniquement le bloc de 10.10.20.9.
+        xp_cost: 2
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "cafd59dad619cfe592cdd150"
+        hash: "882c42eb9e49759b47a7e6c7390d349a6ac30842fbce13e1cd126c26da4d929a"
+      - kind: regex
+        normalize: trim
+        pattern: "^22$"
+        decoy: true
+        decoy_feedback: "Sur 10.10.20.9, le port 22 n'apparaît même pas (il fait partie des « closed »). Le 22 ouvert est celui du honeypot."
+    review:
+      concept: Quelle option pour scp vers un SSH sur port 2222 ?
+      answer: "scp -P 2222 (P majuscule), alors que ssh utilise -p 2222."
+
+  - key: service-instable
+    title: Le port fantôme
+    body: tasks/05-instable.md
+    why: tasks/05-instable.why.md
+    solution: tasks/05-instable.solution.md
+    answer_type: number
+    answer_placeholder: port
+    xp: 10
+    hints:
+      - text: "Le second scan ne cible que 10.10.20.7 et 10.10.20.9 : compare uniquement ces deux hôtes."
+        xp_cost: 2
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "ef8f60ab9f0065760c2c4618"
+        hash: "ef78e4c0c473c03229d94938a6aec56acdbd35da083a956300f69b7e8f28c03c"
+    review:
+      concept: Que faire quand un port passe de open à filtered entre deux scans ?
+      answer: Ne pas conclure tout de suite. Relancer plus lentement (-T2, --max-retries), penser à un service instable, un IPS ou un rate-limit, et noter l'intermittence dans le rapport.
+
+  - key: sortie-de-scope
+    title: Qui a touché la paie ?
+    body: tasks/06-scope.md
+    why: tasks/06-scope.why.md
+    solution: tasks/06-scope.solution.md
+    answer_type: text
+    answer_placeholder: "X,Y"
+    xp: 25
+    hints:
+      - text: Une plage CIDR inclut toutes ses adresses… sauf celles exclues explicitement.
+        xp_cost: 5
+      - text: Les horodatages des alertes IDS sur 10.10.20.5 (21:31 et 22:03) correspondent à deux commandes.
+        xp_cost: 8
+    flags:
+      - kind: regex
+        normalize: trim
+        pattern: "^4\\s*[,;/ ]\\s*7$"
+      - kind: regex
+        normalize: trim
+        pattern: "^7$"
+        decoy: true
+        decoy_feedback: "La ligne 7 est la plus visible, mais il y en a une autre : un scan de plage sans --exclude touche aussi 10.10.20.5."
+    review:
+      concept: Comment garantir qu'un scan Nmap ne sorte jamais du scope ?
+      answer: Cibler une liste validée (-iL) plutôt qu'un CIDR, et toujours ajouter --excludefile hors-scope.txt ; signaler immédiatement toute sortie de scope.

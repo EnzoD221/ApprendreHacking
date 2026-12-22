@@ -1,0 +1,1 @@
+La coupure dure environ 15 secondes et revient à intervalle fixe. Une panne aléatoire (surcharge, câble défectueux) n'a pas cette régularité : un **cycle fixe** trahit presque toujours un automatisme, comme un superviseur, une tâche planifiée ou une sonde.

@@ -1,0 +1,85 @@
+# Nmap 7.95 scan initiated Thu Dec 17 21:04:12 2026 as: nmap -sS -sV -T3 --top-ports 1000 --exclude 10.10.20.5 -oN scan-1_top1000.nmap 10.10.20.0/28
+Nmap scan report for 10.10.20.1
+Host is up (0.00041s latency).
+Not shown: 997 closed tcp ports (reset)
+PORT    STATE SERVICE  VERSION
+22/tcp  filtered ssh
+53/tcp  open     domain   dnsmasq 2.90
+80/tcp  open     http     lighttpd 1.4.76
+MAC Address: 52:54:00:0A:14:01 (QEMU virtual NIC)
+
+Nmap scan report for 10.10.20.3
+Host is up (0.00038s latency).
+PORT      STATE SERVICE    VERSION
+1/tcp     open  tcpwrapped
+3/tcp     open  tcpwrapped
+7/tcp     open  tcpwrapped
+9/tcp     open  tcpwrapped
+13/tcp    open  tcpwrapped
+17/tcp    open  tcpwrapped
+19/tcp    open  tcpwrapped
+21/tcp    open  tcpwrapped
+22/tcp    open  tcpwrapped
+23/tcp    open  tcpwrapped
+25/tcp    open  tcpwrapped
+53/tcp    open  tcpwrapped
+80/tcp    open  tcpwrapped
+110/tcp   open  tcpwrapped
+135/tcp   open  tcpwrapped
+139/tcp   open  tcpwrapped
+443/tcp   open  tcpwrapped
+445/tcp   open  tcpwrapped
+3306/tcp  open  tcpwrapped
+3389/tcp  open  tcpwrapped
+8080/tcp  open  tcpwrapped
+[... 979 lignes identiques « open tcpwrapped » coupées par le collègue pour alléger le fichier ...]
+MAC Address: 52:54:00:0A:14:03 (QEMU virtual NIC)
+
+Nmap scan report for 10.10.20.7
+Host is up (0.0012s latency).
+Not shown: 996 closed tcp ports (reset)
+PORT     STATE SERVICE    VERSION
+80/tcp   open  http       HP HTTP Server; HP LaserJet M507 (printer)
+515/tcp  open  printer
+631/tcp  open  ipp        CUPS 2.4
+9100/tcp open  jetdirect?
+MAC Address: 52:54:00:0A:14:07 (QEMU virtual NIC)
+Service Info: Device: printer
+
+Nmap scan report for 10.10.20.9
+Host is up (0.00052s latency).
+Not shown: 997 closed tcp ports (reset)
+PORT     STATE SERVICE  VERSION
+2222/tcp open  ssh      OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)
+8443/tcp open  ssl/http nginx 1.24.0 (Ubuntu)
+|_http-title: InvoiceHub - Connexion
+| ssl-cert: Subject: commonName=invoicehub.acme-logistique.local
+| Not valid before: 2026-03-02T00:00:00
+|_Not valid after:  2027-03-02T23:59:59
+9090/tcp closed zeus-admin
+MAC Address: 52:54:00:0A:14:09 (QEMU virtual NIC)
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+
+Nmap scan report for 10.10.20.12
+Host is up (0.00044s latency).
+Not shown: 993 closed tcp ports (reset)
+PORT     STATE SERVICE     VERSION
+21/tcp   open  ftp         vsftpd 2.3.4
+22/tcp   open  ssh         OpenSSH 4.3 (protocol 2.0)
+23/tcp   open  telnet      Linux telnetd
+445/tcp  open  netbios-ssn Samba smbd 3.0.20-Debian (workgroup: WORKGROUP)
+3306/tcp open  mysql       MySQL 5.0.51a-3ubuntu5
+8080/tcp open  http        Jetty 6.1.26
+|_http-title: Dashboard [Jenkins]
+| http-headers:
+|   X-Jenkins: 1.447
+|_  Server: Jetty(6.1.26)
+9200/tcp open  http        Elasticsearch REST API 1.1.1
+MAC Address: 52:54:00:0A:14:0C (QEMU virtual NIC)
+Device type: general purpose
+Running: Linux 6.X
+OS CPE: cpe:/o:linux:linux_kernel:6.8
+OS details: Linux 6.8 - 6.11
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Thu Dec 17 21:19:47 2026 -- 15 IP addresses (5 hosts up) scanned in 935.21 seconds

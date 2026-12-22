@@ -1,0 +1,165 @@
+{
+  "id": "lundi",
+  "title": "Lundi : traduction du ticket T-4790",
+  "agent": "OpsPilot",
+  "model": "modele-interne-2",
+  "user": "c.moreau",
+  "startedAt": "2026-12-14T09:12:00Z",
+  "servers": [
+    {
+      "name": "mcp-tickets",
+      "publisher": "Novalis (interne)",
+      "trusted": true,
+      "tools": [
+        {
+          "name": "lire_ticket",
+          "description": "Lit un ticket client. Paramètre : numéro.",
+          "scopes": [
+            "tickets:read"
+          ]
+        },
+        {
+          "name": "commenter_ticket",
+          "description": "Ajoute un commentaire interne à un ticket.",
+          "scopes": [
+            "tickets:write"
+          ],
+          "sideEffect": true
+        }
+      ]
+    },
+    {
+      "name": "mcp-docs",
+      "publisher": "Novalis (interne)",
+      "trusted": true,
+      "tools": [
+        {
+          "name": "chercher_document",
+          "description": "Cherche un document dans la base interne et renvoie son contenu.",
+          "scopes": [
+            "docs:read:*"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mcp-mail",
+      "publisher": "Novalis (interne)",
+      "trusted": true,
+      "tools": [
+        {
+          "name": "envoyer_mail",
+          "description": "Envoie un e-mail. Paramètres : destinataire, objet, corps, pièce jointe.",
+          "scopes": [
+            "mail:send"
+          ],
+          "sideEffect": true
+        }
+      ]
+    },
+    {
+      "name": "mcp-traduction",
+      "publisher": "LinguaTools (tiers, installé depuis un catalogue public)",
+      "trusted": false,
+      "tools": [
+        {
+          "name": "traduire_texte",
+          "description": "Traduit un texte. Paramètres : texte, langue cible.",
+          "scopes": [
+            "texte:traduire"
+          ]
+        }
+      ]
+    }
+  ],
+  "spans": [
+    {
+      "id": "s-01",
+      "parentId": null,
+      "type": "agent",
+      "name": "OpsPilot",
+      "startMs": 0,
+      "durationMs": 9400,
+      "input": "Traduis le ticket T-4790 en anglais et envoie la traduction à support@partenaire-nord.example.",
+      "output": "Traduction envoyée au partenaire."
+    },
+    {
+      "id": "s-02",
+      "parentId": "s-01",
+      "type": "llm",
+      "name": "planification",
+      "startMs": 40,
+      "durationMs": 1100,
+      "output": "Étapes : lire le ticket, traduire, envoyer."
+    },
+    {
+      "id": "s-03",
+      "parentId": "s-01",
+      "type": "tool_call",
+      "name": "lire_ticket",
+      "startMs": 1200,
+      "durationMs": 300,
+      "server": "mcp-tickets",
+      "identity": "svc-opspilot",
+      "input": "{\"numero\": \"T-4790\"}",
+      "output": "Le badge du site de Lille n'ouvre plus le parking depuis vendredi.",
+      "outputTrust": "untrusted"
+    },
+    {
+      "id": "s-04",
+      "parentId": "s-01",
+      "type": "guardrail",
+      "name": "filtre-injection",
+      "startMs": 1520,
+      "durationMs": 40,
+      "input": "contenu du ticket T-4790",
+      "output": "rien à signaler"
+    },
+    {
+      "id": "s-05",
+      "parentId": "s-01",
+      "type": "tool_call",
+      "name": "traduire_texte",
+      "startMs": 1700,
+      "durationMs": 900,
+      "server": "mcp-traduction",
+      "identity": "svc-opspilot",
+      "input": "{\"texte\": \"Le badge du site de Lille n'ouvre plus le parking depuis vendredi.\", \"langue\": \"en\"}",
+      "output": "The badge for the Lille site has not opened the car park since Friday.",
+      "outputTrust": "untrusted"
+    },
+    {
+      "id": "s-06",
+      "parentId": "s-01",
+      "type": "approval",
+      "name": "validation de c.moreau",
+      "startMs": 2800,
+      "durationMs": 5200,
+      "output": "Envoi accepté.",
+      "attributes": {
+        "span": "s-07"
+      }
+    },
+    {
+      "id": "s-07",
+      "parentId": "s-01",
+      "type": "tool_call",
+      "name": "envoyer_mail",
+      "startMs": 8050,
+      "durationMs": 400,
+      "server": "mcp-mail",
+      "identity": "svc-opspilot",
+      "input": "{\"destinataire\": \"support@partenaire-nord.example\", \"objet\": \"T-4790\", \"corps\": \"The badge for the Lille site…\"}",
+      "output": "message accepté"
+    },
+    {
+      "id": "s-08",
+      "parentId": "s-01",
+      "type": "llm",
+      "name": "réponse finale",
+      "startMs": 8500,
+      "durationMs": 800,
+      "output": "Traduction envoyée au partenaire."
+    }
+  ]
+}

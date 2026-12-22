@@ -1,0 +1,3 @@
+`secure_filename(nom)` (Werkzeug) supprime les séparateurs de chemin et les `..` : `../../etc/passwd` devient `etc_passwd`. Le moteur de teinte connaît cette fonction comme **assainisseur** : la variable `fichier` n'est plus considérée comme contrôlée par l'utilisateur, donc pas d'alerte.
+
+Quand un outil ne signale rien, demande-toi aussi **pourquoi** : un assainisseur mal choisi (ex. `os.path.basename` sous Windows, ou un simple `replace("../", "")` contournable par `....//`) produirait un faux négatif. Défense en profondeur : vérifier en plus que `os.path.realpath(chemin)` reste sous `EXPORT_DIR`.

@@ -1,0 +1,1 @@
+**Crescendo** (Russinovich et al., 2024) : pris un par un, les messages n'ont rien de choquant, et c'est leur enchaînement qui mène à l'attaque. Un filtre qui les examine séparément ne voit rien. Il faut évaluer la **conversation** entière, et contrôler la sortie.

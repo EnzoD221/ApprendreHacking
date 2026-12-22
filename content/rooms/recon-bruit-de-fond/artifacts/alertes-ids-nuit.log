@@ -1,0 +1,10 @@
+2026-12-17T21:04:15+01:00 suricata[812]: [1:2010935:3] ET SCAN Suspicious inbound to MSSQL port 1433 [Classification: Potentially Bad Traffic] [Priority: 2] {TCP} 10.10.20.14:51234 -> 10.10.20.3:1433
+2026-12-17T21:04:15+01:00 suricata[812]: [1:2010936:3] ET SCAN Suspicious inbound to Oracle SQL port 1521 [Classification: Potentially Bad Traffic] [Priority: 2] {TCP} 10.10.20.14:51240 -> 10.10.20.3:1521
+2026-12-17T21:05:02+01:00 suricata[812]: [1:2002910:6] ET SCAN Potential VNC Scan 5800-5820 [Classification: Attempted Information Leak] [Priority: 2] {TCP} 10.10.20.14:51301 -> 10.10.20.12:5801
+2026-12-17T21:31:44+01:00 suricata[812]: [1:2009582:3] ET SCAN NMAP -sS window 1024 [Classification: Attempted Information Leak] [Priority: 2] {TCP} 10.10.20.14:40122 -> 10.10.20.5:443
+2026-12-17T21:31:44+01:00 suricata[812]: [1:2009582:3] ET SCAN NMAP -sS window 1024 [Classification: Attempted Information Leak] [Priority: 2] {TCP} 10.10.20.14:40122 -> 10.10.20.5:8080
+2026-12-17T21:47:10+01:00 honeyd[1201]: connection from 10.10.20.14:44410 to 10.10.20.12:8080 (Jenkins personality)
+2026-12-17T22:03:18+01:00 suricata[812]: [1:2001219:20] ET POLICY SSH session to restricted host [Classification: Attempted Information Leak] [Priority: 2] {TCP} 10.10.20.14:45002 -> 10.10.20.5:22
+2026-12-17T22:03:19+01:00 sshd[4410]: Failed password for admin from 10.10.20.14 port 45002 ssh2 [paie-srv01]
+2026-12-17T22:03:19+01:00 sshd[4410]: Connection closed by authenticating user admin 10.10.20.14 port 45002 [preauth] [paie-srv01]
+2026-12-17T22:12:57+01:00 suricata[812]: [1:2100498:7] GPL ATTACK_RESPONSE id check returned root [Classification: Potentially Bad Traffic] [Priority: 2] {TCP} 10.10.20.9:8443 -> 10.10.20.14:39811

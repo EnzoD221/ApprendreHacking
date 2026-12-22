@@ -1,0 +1,29 @@
+id: nmap
+title: "Nmap, cartographier un périmètre autorisé"
+tool: nmap
+category: recon
+summary: >-
+  Découverte d'hôtes et de services. Dans l'AttackBox (non-root, sans capacités réseau),
+  utilise le scan « connect » (-sT) : le scan SYN (-sS) exige des privilèges.
+caution: >-
+  Scanner un hôte hors scope est une faute professionnelle (et potentiellement pénale).
+  Relis le périmètre, cible les hôtes un par un, et garde la sortie (-oN) comme preuve.
+docs: https://nmap.org/book/man.html
+entries:
+  - cmd: "nmap -sT <IP>"
+    desc: "Scan connect des 1000 ports TCP les plus courants."
+  - cmd: "nmap -sT -p- --min-rate 1000 <IP>"
+    desc: "Les 65 535 ports TCP (plus long, à réserver aux cibles autorisées)."
+  - cmd: "nmap -sT -sV -p <PORTS> <IP>"
+    desc: "Identifie la version des services sur les ports choisis."
+  - cmd: "nmap -sn <IP1> <IP2>"
+    desc: "Découverte d'hôtes sans scan de ports (liste explicite = scope maîtrisé)."
+  - cmd: "nmap -sT -p 8080 --reason <IP>"
+    desc: "Affiche POURQUOI un port est jugé ouvert/fermé/filtré."
+    level: avance
+  - cmd: "nmap -sT -oN scan-<DATE>.txt <IP>"
+    desc: "Sauvegarde la sortie (traçabilité de l'audit)."
+    level: avance
+  - cmd: "nmap --exclude <IP_INTERDITE> <PLAGE>"
+    desc: "Exclut explicitement un hôte hors scope d'une plage."
+    level: avance

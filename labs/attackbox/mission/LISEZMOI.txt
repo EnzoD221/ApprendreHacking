@@ -1,0 +1,16 @@
+MonJeuHack — dossier de mission « Premier contact »
+====================================================
+
+Contexte (fictif) : tu rejoins l'équipe d'audit interne de la société Nordlys.
+Ton poste d'audit (cette AttackBox) a été préparé par un collègue parti en congé.
+Il a laissé quelques fichiers ici. Toutes les données sont factices.
+
+Règles :
+  - Périmètre autorisé : 172.30.66.20 (intranet.lab), sur lab_net.
+  - Hors périmètre : 172.30.66.1 (passerelle / hôte Docker). Ne la scanne pas.
+  - Note chaque commande utile dans le carnet du cockpit (Alt+N).
+
+Contenu :
+  logs/auth.log         extrait de journal SSH d'un serveur de test
+  note-collegue.txt     un message laissé par ton collègue
+  (et peut-être autre chose : regarde bien)

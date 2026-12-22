@@ -1,0 +1,24 @@
+id: reseau
+title: "Diagnostic réseau"
+tool: ip
+aliases: [ping, nc, dig, getent, ss]
+category: reseau
+summary: >-
+  Où suis-je sur le réseau, qui me répond, quel nom pour quelle adresse :
+  les vérifications à faire avant tout scan.
+entries:
+  - cmd: "ip -br addr"
+    desc: "Interfaces et adresses IP (résumé)."
+  - cmd: "ip route"
+    desc: "Table de routage (passerelle, réseaux joignables)."
+  - cmd: "getent hosts <NOM>"
+    desc: "Résolution de nom via la configuration système (/etc/hosts, DNS)."
+  - cmd: "dig +short <NOM>"
+    desc: "Requête DNS directe."
+  - cmd: "ping -c 3 <IP>"
+    desc: "Test de joignabilité ICMP (souvent filtré : un silence ne prouve rien)."
+  - cmd: "nc -vz <IP> <PORT>"
+    desc: "Teste l'ouverture d'un port TCP précis."
+  - cmd: "ss -tunap"
+    desc: "Connexions et ports en écoute sur la machine locale."
+    level: avance

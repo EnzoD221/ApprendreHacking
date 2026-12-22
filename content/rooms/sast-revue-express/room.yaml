@@ -1,0 +1,135 @@
+# Room 7 (Phase 3) — Revue de code assistée par SAST : trier les vrais et faux positifs, documenter dans le rapport.
+slug: sast-revue-express
+title: Revue de code avant mise en prod
+summary: Exploiter un rapport SAST sans le croire sur parole, distinguer vrais et faux positifs, puis documenter la faille critique avec CVSS 4.0.
+domain: web_api
+mode: ticket
+difficulty: 2
+estimated_min: 45
+brief: brief.md
+scope:
+  in:
+    - Dépôt « portail-conges » (app.py, notifier.js, settings_example.py)
+  rules:
+    - "Revue statique uniquement : le code n'est ni exécuté ni déployé."
+    - Chaque finding est trié (vrai positif / faux positif) avec une justification.
+tools:
+  - sast
+datasets:
+  code:
+    - code/app.py
+    - code/notifier.js
+    - code/settings_example.py
+tags: [sast, code-review, sqli, command-injection, faux-positif, cwe-89, cwe-78, cvss-4, rapport]
+tasks:
+  - key: ligne-sqli
+    title: L'injection réelle
+    body: tasks/01-ligne-sqli.md
+    why: tasks/01-ligne-sqli.why.md
+    solution: tasks/01-ligne-sqli.solution.md
+    answer_type: number
+    answer_placeholder: numéro de ligne
+    xp: 10
+    hints:
+      - text: Deux findings MJH-SQLI-001 sont signalés dans app.py. Ouvre chacun d'eux et compare le niveau de confiance et la donnée non fiable citée.
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim
+        pattern: "^24$"
+      - kind: regex
+        normalize: trim
+        pattern: "^38$"
+        decoy: true
+        decoy_feedback: "La ligne 38 interpole TABLE_AUDIT, une constante définie dans le code : aucune donnée utilisateur n'y entre. C'est le faux positif de la tâche suivante."
+
+  - key: faux-positif-sql
+    title: Le faux positif SQL
+    body: tasks/02-faux-positif-sql.md
+    why: tasks/02-faux-positif-sql.why.md
+    solution: tasks/02-faux-positif-sql.solution.md
+    answer_type: text
+    answer_placeholder: NOM_DE_VARIABLE
+    xp: 10
+    hints:
+      - text: Lis la ligne 38 et cherche où est définie la valeur interpolée.
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^table_audit$"
+    review:
+      concept: Qu'est-ce qui distingue un vrai positif d'un faux positif en SAST ?
+      answer: "Un vrai positif suppose un chemin réel d'une source non fiable vers le puits (sink). Un motif dangereux alimenté par une constante est un faux positif, à justifier lors du tri."
+
+  - key: secret-reel
+    title: Quel secret est réel ?
+    body: tasks/03-secret-reel.md
+    why: tasks/03-secret-reel.why.md
+    solution: tasks/03-secret-reel.solution.md
+    answer_type: text
+    answer_placeholder: nom_du_fichier
+    xp: 15
+    hints:
+      - text: Un fichier d'exemple contient des valeurs d'exemple ; l'autre fichier est le code qui s'exécute en production.
+        xp_cost: 3
+    flags:
+      - kind: static
+        normalize: trim_lower
+        salt: "a9a28537541359a916fecae2"
+        hash: "0dfd09c34103b37f1f2e70f82a22fbba7f2541a06bc32e1278def0174a3996f8"
+      - kind: static
+        normalize: trim_lower
+        salt: "3e42d10629aeecf5f7b9a67d"
+        hash: "53eea2114bc88a2465e02949fa0e9dc0af361ea81eac57106920da94735e347c"
+        decoy: true
+        decoy_feedback: "settings_example.py est un modèle de configuration : « remplacer-par-une-valeur-aleatoire » et « changeme » ne sont pas des secrets. Trie ces findings en faux positif, avec cette justification."
+
+  - key: cwe-commande
+    title: Classer l'injection de commande
+    body: tasks/04-cwe-commande.md
+    why: tasks/04-cwe-commande.why.md
+    solution: tasks/04-cwe-commande.solution.md
+    answer_type: text
+    answer_placeholder: CWE-xx
+    xp: 10
+    hints:
+      - text: Le détail du finding MJH-CMDI-001 indique la CWE.
+        xp_cost: 1
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^cwe-?78$"
+
+  - key: chemin-assaini
+    title: Pourquoi pas d'alerte ici ?
+    body: tasks/05-chemin-assaini.md
+    why: tasks/05-chemin-assaini.why.md
+    solution: tasks/05-chemin-assaini.solution.md
+    answer_type: text
+    answer_placeholder: nom de fonction
+    xp: 10
+    hints:
+      - text: Regarde la ligne qui précède send_file dans telecharger_export.
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(werkzeug\\.utils\\.)?secure_filename(\\(\\))?$"
+
+  - key: rapport-sqli
+    title: Documenter dans le rapport
+    body: tasks/06-rapport-sqli.md
+    why: tasks/06-rapport-sqli.why.md
+    solution: tasks/06-rapport-sqli.solution.md
+    answer_type: text
+    answer_placeholder: CVSS:4.0/AV:…
+    xp: 25
+    hints:
+      - text: Depuis la revue SAST, le bouton « Ajouter au rapport » du finding ligne 24 pré-remplit la vulnérabilité (CWE, code, recommandation).
+        xp_cost: 3
+      - text: "Injection non authentifiée exploitable à distance : AV:N, AC:L, AT:N, PR:N, UI:N ; lecture et modification de la base : VC:H, VI:H."
+        xp_cost: 5
+    flags:
+      - kind: dynamic
+        validator: report/sqli-documentee

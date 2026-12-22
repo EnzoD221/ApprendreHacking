@@ -1,0 +1,30 @@
+id: curl
+title: "curl, parler HTTP à la main"
+tool: curl
+aliases: [wget]
+category: web
+summary: >-
+  Envoyer des requêtes HTTP précises et lire les réponses complètes (en-têtes compris) :
+  la base de toute vérification web reproductible.
+caution: >-
+  Une requête curl est une preuve rejouable : copie la commande exacte dans tes notes
+  et masque les jetons ou cookies avant de les partager.
+docs: https://curl.se/docs/manpage.html
+entries:
+  - cmd: "curl -i http://<HÔTE>:<PORT>/"
+    desc: "Corps + en-têtes de réponse."
+  - cmd: "curl -I http://<HÔTE>:<PORT>/"
+    desc: "En-têtes seulement (requête HEAD)."
+  - cmd: "curl -s http://<HÔTE>:<PORT>/robots.txt"
+    desc: "Fichier robots.txt (indique des chemins, ne protège rien)."
+  - cmd: "curl -v http://<HÔTE>:<PORT>/"
+    desc: "Mode verbeux : requête envoyée, en-têtes, négociation."
+  - cmd: "curl -s -o /dev/null -w '%{http_code}\\n' <URL>"
+    desc: "N'affiche que le code HTTP."
+    level: avance
+  - cmd: "curl -H 'User-Agent: audit-interne' <URL>"
+    desc: "Ajoute ou remplace un en-tête."
+    level: avance
+  - cmd: "curl -X POST -d 'a=1&b=2' <URL>"
+    desc: "Requête POST avec un corps de formulaire."
+    level: avance

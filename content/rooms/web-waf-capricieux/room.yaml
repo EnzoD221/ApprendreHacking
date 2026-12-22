@@ -1,0 +1,144 @@
+# Room 2 — Path traversal derrière un WAF à signatures (contournement par double encodage).
+slug: web-waf-capricieux
+title: Le WAF capricieux
+summary: Contourner un WAF à signatures par double encodage, prouver l'impact avec une PoC rejouée, puis corriger à la source.
+domain: web_api
+mode: guided
+difficulty: 2
+estimated_min: 40
+brief: brief.md
+scope:
+  in:
+    - https://10.10.20.9:8443 (InvoiceHub)
+  out:
+    - Tout autre hôte, y compris 10.10.20.21 (base de données)
+  rules:
+    - Pas de déni de service ni de fuzzing massif sur la production.
+    - Secrets découverts masqués dans le rapport.
+tools:
+  - web_console
+  - http_proxy
+simulator: web-waf
+tags: [path-traversal, waf-bypass, double-encoding, cwe-22, cwe-174]
+cheatsheets: [curl, encodage, ffuf]
+tasks:
+  - key: reco-en-tetes
+    title: Comportement normal
+    body: tasks/01-reco.md
+    why: tasks/01-reco.why.md
+    solution: tasks/01-reco.solution.md
+    answer_type: text
+    answer_placeholder: nom du produit
+    xp: 10
+    hints:
+      - text: Regarde les en-têtes qui commencent par « X- ».
+        xp_cost: 2
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^shieldgate( ?/ ?1\\.4)?$"
+    review:
+      concept: Quels en-têtes HTTP trahissent la stack et les protections ?
+      answer: Server, X-Powered-By, X-WAF / X-CDN, cookies nommés (BIGipServer, __cf_bm…). À masquer en production.
+
+  - key: regle-waf
+    title: Premier blocage
+    body: tasks/02-blocage.md
+    why: tasks/02-blocage.why.md
+    solution: tasks/02-blocage.solution.md
+    answer_type: text
+    answer_placeholder: SG-XXXX-000
+    xp: 10
+    hints:
+      - text: Le corps de la réponse 403 contient l'identifiant de la règle et un numéro d'incident.
+        xp_cost: 2
+    flags:
+      - kind: static
+        normalize: trim_lower
+        salt: "36c654f6de52efb29ab5e05d"
+        hash: "efc022c427de5078e9ca380762eaf945f8d33cdbc8ac6f3993ec70dd73b62bd6"
+
+  - key: technique-encodage
+    title: L'écart d'interprétation
+    body: tasks/03-encodage.md
+    why: tasks/03-encodage.why.md
+    solution: tasks/03-encodage.solution.md
+    answer_type: text
+    answer_placeholder: deux mots
+    xp: 15
+    hints:
+      - text: Requête GET / pour lire la page d'accueil, et le CHANGELOG mentionné dedans.
+        xp_cost: 3
+      - text: "Le caractère % s'encode lui-même en %25. Que devient %252e après deux décodages ?"
+        xp_cost: 6
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(le |un )?(double[- ]?(encodage|url[- ]?encodage|encodage url|url encoding|encoding|d[ée]codage)|encodage double)$"
+    review:
+      concept: Pourquoi le double encodage contourne-t-il certains WAF ?
+      answer: Le WAF inspecte la requête brute (%252e) alors que l'application décode deux fois (%252e → %2e → .). Écart d'interprétation, CWE-174.
+
+  - key: secret-applicatif
+    title: Le secret applicatif
+    body: tasks/04-secret.md
+    why: tasks/04-secret.why.md
+    solution: tasks/04-secret.solution.md
+    answer_type: flag
+    answer_placeholder: MJH{...}
+    xp: 30
+    hints:
+      - text: "Il faut au moins 4 niveaux de ../ pour sortir de /var/www/invoicehub/invoices."
+        xp_cost: 5
+      - text: "Seuls les caractères bloqués ont besoin d'être doublement encodés : ..%252f suffit pour chaque niveau."
+        xp_cost: 8
+    flags:
+      - kind: static
+        normalize: trim
+        salt: "32f6584fc368323cdbd263ad"
+        hash: "20f3a9e1a003c43d5a6c4227b337084925f748b78eb20af850b8d125301ab88a"
+      - kind: static
+        normalize: trim
+        salt: "fffc968b19d321174fc1c712"
+        hash: "535f5d9bd9c61aeb6cdf28825e56eb5400114f40ce77663a296cda871e68e84d"
+        decoy: true
+        decoy_feedback: "Bien joué pour la lecture de /etc/passwd : la faille est prouvée. Mais le ticket demande le secret applicatif, dans /etc/app/secrets.conf."
+
+  - key: poc-rejouee
+    title: Preuve de concept rejouée
+    body: tasks/05-poc.md
+    why: tasks/05-poc.why.md
+    solution: tasks/05-poc.solution.md
+    answer_type: text
+    answer_placeholder: /download?file=...
+    xp: 20
+    hints:
+      - text: Copie la cible exacte depuis l'historique de la Console Web.
+        xp_cost: 1
+    flags:
+      - kind: dynamic
+        validator: web-waf/poc-secrets
+
+  - key: remediation
+    title: Corriger à la source
+    body: tasks/06-remediation.md
+    why: tasks/06-remediation.why.md
+    solution: tasks/06-remediation.solution.md
+    answer_type: text
+    answer_placeholder: module.fonction
+    xp: 15
+    hints:
+      - text: C'est la fonction qui « résout » une suite de segments en chemin absolu.
+        xp_cost: 3
+    flags:
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(node:)?path\\.resolve(\\(\\))?$"
+      - kind: regex
+        normalize: trim_lower
+        pattern: "^(node:)?path\\.(join|normalize)(\\(\\))?$"
+        decoy: true
+        decoy_feedback: "join/normalize nettoient les « .. » mais ne garantissent pas un chemin absolu (un chemin relatif reste relatif). resolve renvoie toujours un chemin absolu, qu'on peut comparer au préfixe autorisé."
+    review:
+      concept: Correctif d'un path traversal en Node.js
+      answer: Décoder une seule fois, path.resolve(BASE, file), vérifier startsWith(BASE + sep), puis fs.realpath pour les liens ; idéalement un identifiant en liste blanche.

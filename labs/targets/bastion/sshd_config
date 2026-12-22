@@ -1,0 +1,21 @@
+# Bastion de la room « Derrière le bastion » : un seul compte, une seule destination de rebond.
+Port 2222
+HostKey /etc/mjh-sshd/host_ed25519
+PidFile none
+UsePAM no
+StrictModes no
+PermitRootLogin no
+AllowUsers audit
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+PubkeyAuthentication no
+MaxAuthTries 4
+MaxSessions 4
+SetEnv LANG=C.UTF-8
+X11Forwarding no
+AllowAgentForwarding no
+PermitTunnel no
+GatewayPorts no
+# Redirection locale (-L) autorisée vers le coffre seulement ; redirection distante (-R) refusée.
+AllowTcpForwarding local
+PermitOpen coffre.interne.lab:8200 172.30.67.40:8200

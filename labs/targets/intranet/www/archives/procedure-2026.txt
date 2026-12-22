@@ -1,0 +1,7 @@
+Procédure interne (document factice) — révision 2026
+----------------------------------------------------
+Ce fichier n'aurait pas dû être accessible sans authentification.
+« Disallow » dans robots.txt demande poliment aux robots de ne pas indexer :
+ce n'est PAS un contrôle d'accès.
+
+Code de vérification pour le cockpit : MJH{r0b0ts_txt_n_3st_p4s_un_c0ntr0l3_d_4cc3s}

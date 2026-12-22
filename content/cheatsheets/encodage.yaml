@@ -1,0 +1,25 @@
+id: encodage
+title: "Encodage et empreintes"
+tool: base64
+aliases: [xxd, sha256sum, md5sum, od]
+category: encodage
+summary: >-
+  Reconnaître et décoder Base64 / hexadécimal, calculer une empreinte.
+  Un encodage se décode sans secret : ce n'est PAS du chiffrement.
+caution: >-
+  Un secret « caché » en Base64 dans un fichier est un secret en clair. Dans un rapport,
+  masque-le et recommande un coffre-fort de secrets.
+entries:
+  - cmd: "echo -n '<TEXTE>' | base64"
+    desc: "Encode en Base64 (-n évite d'encoder le retour à la ligne)."
+  - cmd: "echo '<BASE64>' | base64 -d"
+    desc: "Décode du Base64."
+  - cmd: "base64 -d <FICHIER>"
+    desc: "Décode un fichier entier."
+  - cmd: "xxd <FICHIER> | head"
+    desc: "Vue hexadécimale (en-têtes de fichiers, caractères invisibles)."
+  - cmd: "echo '<HEX>' | xxd -r -p"
+    desc: "Hexadécimal brut vers texte."
+    level: avance
+  - cmd: "sha256sum <FICHIER>"
+    desc: "Empreinte SHA-256 (preuve d'intégrité d'un artefact collecté)."

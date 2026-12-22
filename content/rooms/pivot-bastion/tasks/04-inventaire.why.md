@@ -1,0 +1,1 @@
+Regarde le champ `vu_depuis` : le coffre voit l'adresse **du bastion**, pas la tienne. Lors d'une enquête, les journaux du coffre ne suffisent donc pas. Il faut les corréler avec ceux du bastion : qui était connecté, à quelle heure, vers quelle destination.

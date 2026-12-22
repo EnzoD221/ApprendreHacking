@@ -1,0 +1,24 @@
+{
+  "name": "@mjh/content-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./gen": "./src/gen/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "sync": "tsx src/cli/sync.ts",
+    "check": "tsx src/cli/check.ts",
+    "hash-flag": "tsx src/cli/hash-flag.ts",
+    "gen": "tsx src/cli/gen.ts"
+  },
+  "dependencies": {
+    "@mjh/db": "workspace:*",
+    "@mjh/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  }
+}

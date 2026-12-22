@@ -1,0 +1,364 @@
+{
+ "domain": "novalis.lab",
+ "collectedAt": "2026-12-10T08:00:00Z",
+ "nodes": [
+  {
+   "id": "l.perrin",
+   "type": "User",
+   "name": "l.perrin",
+   "owned": true,
+   "note": "Poste compromis par hameçonnage (hypothèse de l'exercice)."
+  },
+  {
+   "id": "m.blanc",
+   "type": "User",
+   "name": "m.blanc"
+  },
+  {
+   "id": "s.nguyen",
+   "type": "User",
+   "name": "s.nguyen"
+  },
+  {
+   "id": "r.faure",
+   "type": "User",
+   "name": "r.faure"
+  },
+  {
+   "id": "t.garnier",
+   "type": "User",
+   "name": "t.garnier"
+  },
+  {
+   "id": "p.renard",
+   "type": "User",
+   "name": "p.renard"
+  },
+  {
+   "id": "k.lemoine",
+   "type": "User",
+   "name": "k.lemoine"
+  },
+  {
+   "id": "j.marchal",
+   "type": "User",
+   "name": "j.marchal"
+  },
+  {
+   "id": "e.colin",
+   "type": "User",
+   "name": "e.colin"
+  },
+  {
+   "id": "n.rossi",
+   "type": "User",
+   "name": "n.rossi"
+  },
+  {
+   "id": "svc-sql",
+   "type": "User",
+   "name": "svc-sql",
+   "hasSpn": true,
+   "note": "Compte de service, mot de passe de 2019."
+  },
+  {
+   "id": "svc-sauvegarde",
+   "type": "User",
+   "name": "svc-sauvegarde",
+   "hasSpn": true,
+   "note": "Compte de service, mot de passe de 2021."
+  },
+  {
+   "id": "a.vidal",
+   "type": "User",
+   "name": "a.vidal",
+   "enabled": false,
+   "tier0": true,
+   "note": "Ancien administrateur, compte désactivé en 2024."
+  },
+  {
+   "id": "adm.durand",
+   "type": "User",
+   "name": "adm.durand",
+   "tier0": true,
+   "note": "Administrateur du domaine."
+  },
+  {
+   "id": "g-support-n1",
+   "type": "Group",
+   "name": "G_SUPPORT_N1"
+  },
+  {
+   "id": "g-helpdesk-n2",
+   "type": "Group",
+   "name": "G_HELPDESK_N2"
+  },
+  {
+   "id": "g-deploiement",
+   "type": "Group",
+   "name": "G_DEPLOIEMENT"
+  },
+  {
+   "id": "g-compta",
+   "type": "Group",
+   "name": "G_COMPTA"
+  },
+  {
+   "id": "g-editeurs-gpo",
+   "type": "Group",
+   "name": "G_EDITEURS_GPO"
+  },
+  {
+   "id": "g-sauvegarde",
+   "type": "Group",
+   "name": "G_SAUVEGARDE"
+  },
+  {
+   "id": "domain-admins",
+   "type": "Group",
+   "name": "DOMAIN ADMINS",
+   "tier0": true
+  },
+  {
+   "id": "pc-rh-03",
+   "type": "Computer",
+   "name": "PC-RH-03"
+  },
+  {
+   "id": "pc-adm-07",
+   "type": "Computer",
+   "name": "PC-ADM-07"
+  },
+  {
+   "id": "srv-deploy-01",
+   "type": "Computer",
+   "name": "SRV-DEPLOY-01"
+  },
+  {
+   "id": "srv-sql-01",
+   "type": "Computer",
+   "name": "SRV-SQL-01"
+  },
+  {
+   "id": "srv-paie-01",
+   "type": "Computer",
+   "name": "SRV-PAIE-01",
+   "outOfScope": true,
+   "note": "Serveur de paie : exclu de la mission."
+  },
+  {
+   "id": "dc01",
+   "type": "Computer",
+   "name": "DC01",
+   "tier0": true
+  },
+  {
+   "id": "gpo-serveurs",
+   "type": "GPO",
+   "name": "GPO_SERVEURS"
+  },
+  {
+   "id": "ou-serveurs",
+   "type": "OU",
+   "name": "OU_SERVEURS"
+  },
+  {
+   "id": "novalis.lab",
+   "type": "Domain",
+   "name": "NOVALIS.LAB",
+   "tier0": true
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-01",
+   "from": "l.perrin",
+   "to": "g-support-n1",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-02",
+   "from": "m.blanc",
+   "to": "g-support-n1",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-03",
+   "from": "s.nguyen",
+   "to": "g-support-n1",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-04",
+   "from": "r.faure",
+   "to": "g-support-n1",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-05",
+   "from": "t.garnier",
+   "to": "g-helpdesk-n2",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-06",
+   "from": "p.renard",
+   "to": "g-helpdesk-n2",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-07",
+   "from": "g-support-n1",
+   "to": "pc-rh-03",
+   "type": "AdminTo"
+  },
+  {
+   "id": "e-08",
+   "from": "pc-rh-03",
+   "to": "a.vidal",
+   "type": "HasSession",
+   "note": "Session fantôme : profil resté sur le poste, compte désactivé."
+  },
+  {
+   "id": "e-09",
+   "from": "g-support-n1",
+   "to": "g-helpdesk-n2",
+   "type": "AddMember",
+   "note": "Délégation temporaire de 2023, jamais retirée."
+  },
+  {
+   "id": "e-10",
+   "from": "g-helpdesk-n2",
+   "to": "srv-paie-01",
+   "type": "AdminTo"
+  },
+  {
+   "id": "e-11",
+   "from": "srv-paie-01",
+   "to": "adm.durand",
+   "type": "HasSession"
+  },
+  {
+   "id": "e-12",
+   "from": "g-helpdesk-n2",
+   "to": "pc-adm-07",
+   "type": "AdminTo"
+  },
+  {
+   "id": "e-13",
+   "from": "pc-adm-07",
+   "to": "k.lemoine",
+   "type": "HasSession"
+  },
+  {
+   "id": "e-14",
+   "from": "k.lemoine",
+   "to": "g-deploiement",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-15",
+   "from": "g-deploiement",
+   "to": "srv-deploy-01",
+   "type": "AdminTo"
+  },
+  {
+   "id": "e-16",
+   "from": "srv-deploy-01",
+   "to": "adm.durand",
+   "type": "HasSession",
+   "note": "Tâche de déploiement lancée sous un compte Tier 0."
+  },
+  {
+   "id": "e-17",
+   "from": "j.marchal",
+   "to": "g-editeurs-gpo",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-18",
+   "from": "g-editeurs-gpo",
+   "to": "gpo-serveurs",
+   "type": "GenericWrite"
+  },
+  {
+   "id": "e-19",
+   "from": "gpo-serveurs",
+   "to": "ou-serveurs",
+   "type": "GPLink"
+  },
+  {
+   "id": "e-20",
+   "from": "ou-serveurs",
+   "to": "srv-deploy-01",
+   "type": "Contains"
+  },
+  {
+   "id": "e-21",
+   "from": "ou-serveurs",
+   "to": "srv-sql-01",
+   "type": "Contains"
+  },
+  {
+   "id": "e-22",
+   "from": "svc-sql",
+   "to": "srv-sql-01",
+   "type": "AdminTo"
+  },
+  {
+   "id": "e-23",
+   "from": "svc-sauvegarde",
+   "to": "g-sauvegarde",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-24",
+   "from": "g-sauvegarde",
+   "to": "novalis.lab",
+   "type": "DCSync",
+   "note": "Droit de réplication accordé par un ancien logiciel de sauvegarde."
+  },
+  {
+   "id": "e-25",
+   "from": "e.colin",
+   "to": "g-compta",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-26",
+   "from": "n.rossi",
+   "to": "g-compta",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-27",
+   "from": "g-compta",
+   "to": "pc-rh-03",
+   "type": "CanRDP"
+  },
+  {
+   "id": "e-28",
+   "from": "adm.durand",
+   "to": "domain-admins",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-29",
+   "from": "a.vidal",
+   "to": "domain-admins",
+   "type": "MemberOf"
+  },
+  {
+   "id": "e-30",
+   "from": "domain-admins",
+   "to": "dc01",
+   "type": "AdminTo"
+  },
+  {
+   "id": "e-31",
+   "from": "domain-admins",
+   "to": "novalis.lab",
+   "type": "GenericAll"
+  }
+ ]
+}
